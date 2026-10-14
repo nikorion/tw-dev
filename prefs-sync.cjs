@@ -20,6 +20,11 @@
 //
 // Deleting a preference file in one wiki deletes it in the others (back to the TW
 // default everywhere).
+//
+// Files are matched by tiddler title, not by path: a wiki may keep a preference in a
+// subfolder of system/ (config/, themes/… — retain-original-tiddler-path), and the
+// copy is written over that wiki's own file wherever it lives. Only a wiki that does
+// not have the tiddler yet gets it at the source's relative path.
 
 const fs = require("fs");
 const path = require("path");
@@ -70,19 +75,54 @@ function sameBytes(a, b) {
   }
 }
 
-function copyToOthers(srcAbs, log) {
+// Wiki directory owning a file under <wiki>/wiki/tiddlers/system/ (any depth).
+function ownerOf(abs) {
+  const parts = path.resolve(abs).split(path.sep);
+  const i = parts.map((p) => p.toLowerCase()).lastIndexOf("system");
+  return parts.slice(0, i - 2).join(path.sep);
+}
+
+// Every preference .tid of a wiki's system/ folder, subfolders included:
+// title → [absolute paths] (more than one = duplicate titles in that wiki).
+function prefFiles(wikiDir) {
+  const out = new Map();
+  const walk = (dir) => {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      const abs = path.join(dir, e.name);
+      if (e.isDirectory()) walk(abs);
+      else if (e.name.endsWith(".tid") && !/_\d+\.tid$/.test(e.name)) {
+        const h = header(abs);
+        if (!h || !isPrefTitle(h.title)) continue;
+        if (!out.has(h.title)) out.set(h.title, []);
+        out.get(h.title).push(abs);
+      }
+    }
+  };
+  const dir = path.join(wikiDir, SYSTEM);
+  if (fs.existsSync(dir)) walk(dir);
+  return out;
+}
+
+// Where a preference goes in another wiki: over that wiki's own file for the title,
+// else at the same path relative to system/ as the source.
+function destFor(name, title, rel) {
+  const own = prefFiles(path.join(ROOT, name)).get(title);
+  return own ? own[0] : path.join(ROOT, name, SYSTEM, rel);
+}
+
+function copyToOthers(srcAbs, title, log) {
   const src = path.resolve(srcAbs);
-  const base = path.basename(src);
-  const own = path.resolve(src, "..", "..", "..", "..");
+  const own = ownerOf(src);
+  const rel = path.relative(path.join(own, SYSTEM), src);
   let copied = 0;
   for (const name of wikis()) {
-    const dir = path.join(ROOT, name);
-    if (samePath(dir, own)) continue;
-    const dest = path.join(dir, SYSTEM, base);
+    if (samePath(path.join(ROOT, name), own)) continue;
+    const dest = destFor(name, title, rel);
     if (sameBytes(src, dest)) continue;
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
     fs.copyFileSync(src, dest);
     copied++;
-    log(`[prefs] ${base} -> ${name}`);
+    log(`[prefs] ${title} -> ${name}`);
   }
   return copied;
 }
@@ -94,33 +134,33 @@ function bodyOf(abs) {
   return i < 0 ? "" : raw.slice(i + 2);
 }
 
-// Files known to be preferences (basename set), to propagate their deletion.
-const known = new Set();
+// Preference files of this wiki (lower-cased absolute path → title), to propagate
+// their deletion: a deleted file can no longer tell its title.
+const known = new Map();
 function scan(wikiDir) {
-  const dir = path.join(wikiDir, SYSTEM);
-  if (!fs.existsSync(dir)) return;
-  for (const f of fs.readdirSync(dir)) {
-    if (!f.endsWith(".tid") || /_d+.tid$/.test(f)) continue;
-    const h = header(path.join(dir, f));
-    if (h && isPrefTitle(h.title)) known.add(f);
+  for (const [title, files] of prefFiles(path.resolve(wikiDir, ".."))) {
+    for (const f of files) known.set(f.toLowerCase(), title);
   }
 }
 
 // Called with the absolute path of a file whose content really changed (or that
-// was deleted) under <wikiDir>/wiki/tiddlers/system/.
+// was deleted) under <wikiDir>/wiki/tiddlers/system/ (subfolders included).
 function onChange(abs, log) {
   // A wiki listed in `exclude` neither gives nor receives preferences.
-  if (CONFIG.exclude.includes(path.basename(path.resolve(abs, "..", "..", "..", "..")))) return;
+  const own = ownerOf(abs);
+  if (CONFIG.exclude.includes(path.basename(own))) return;
   const base = path.basename(abs);
   if (!base.endsWith(".tid")) return;
   if (!fs.existsSync(abs)) {
-    if (!known.delete(base)) return;
-    const own = path.resolve(abs, "..", "..", "..", "..");
+    const title = known.get(path.resolve(abs).toLowerCase());
+    if (!title) return;
+    known.delete(path.resolve(abs).toLowerCase());
     for (const name of wikis()) {
-      const dest = path.join(ROOT, name, SYSTEM, base);
-      if (samePath(path.join(ROOT, name), own) || !fs.existsSync(dest)) continue;
-      fs.unlinkSync(dest);
-      log(`[prefs] ${base} deleted in ${name}`);
+      if (samePath(path.join(ROOT, name), own)) continue;
+      for (const dest of prefFiles(path.join(ROOT, name)).get(title) || []) {
+        fs.unlinkSync(dest);
+        log(`[prefs] ${title} deleted in ${name}`);
+      }
     }
     return;
   }
@@ -131,7 +171,7 @@ function onChange(abs, log) {
   // collision. Fold it back onto the real file; the rename is a second change
   // event, which propagates it.
   const dup = /^(.*)_\d+\.tid$/.exec(base);
-  if (dup && !known.has(base)) {
+  if (dup && !known.has(path.resolve(abs).toLowerCase())) {
     const real = path.join(path.dirname(abs), dup[1] + ".tid");
     const hr = header(real);
     if (!hr || hr.title === h.title) {
@@ -140,8 +180,8 @@ function onChange(abs, log) {
       return;
     }
   }
-  known.add(base);
-  copyToOthers(abs, log);
+  known.set(path.resolve(abs).toLowerCase(), h.title);
+  copyToOthers(abs, h.title, log);
 }
 
 function init(wikiDir) {
@@ -154,30 +194,39 @@ module.exports = { onChange, init };
 if (require.main === module) {
   const checkOnly = process.argv.includes("--check");
   const all = wikis();
-  const byFile = new Map(); // basename → [{wiki, abs, modified, bytes}]
+  const byTitle = new Map(); // title → [{wiki, abs, modified, body}]
+  let dups = 0;
   for (const name of all) {
-    const dir = path.join(ROOT, name, SYSTEM);
-    for (const f of fs.readdirSync(dir)) {
-      if (!f.endsWith(".tid")) continue;
-      const abs = path.join(dir, f);
-      const h = header(abs);
-      if (!h || !isPrefTitle(h.title)) continue;
-      if (!byFile.has(f)) byFile.set(f, []);
-      byFile.get(f).push({ wiki: name, abs, modified: h.modified, body: bodyOf(abs) });
+    const wikiSystem = path.join(ROOT, name, SYSTEM);
+    for (const [title, files] of prefFiles(path.join(ROOT, name))) {
+      // Two files for one title in a wiki: TW keeps only one, the other is dead
+      // weight that drifts. Reported, never resolved automatically.
+      if (files.length > 1) {
+        dups++;
+        console.log(`dup     ${title} in ${name}: ${files.map((f) => path.relative(wikiSystem, f)).join(" + ")}`);
+      }
+      if (!byTitle.has(title)) byTitle.set(title, []);
+      for (const abs of files) byTitle.get(title).push({ wiki: name, abs, modified: header(abs).modified, body: bodyOf(abs) });
     }
   }
   let todo = 0;
-  for (const [f, copies] of [...byFile].sort()) {
+  for (const [title, copies] of [...byTitle].sort()) {
     const newest = copies.slice().sort((a, b) => b.modified.localeCompare(a.modified))[0];
     const missing = all.filter((n) => !copies.some((c) => c.wiki === n));
     const differing = copies.filter((c) => c.body !== newest.body);
     if (!missing.length && !differing.length) continue;
     todo++;
-    console.log(`${checkOnly ? "differs" : "sync   "} ${f} (from ${newest.wiki}) -> ${[...missing, ...differing.map((c) => c.wiki)].join(", ")}`);
+    console.log(`${checkOnly ? "differs" : "sync   "} ${title} (from ${newest.wiki}) -> ${[...missing, ...differing.map((c) => c.wiki)].join(", ")}`);
     if (!checkOnly) {
-      for (const n of missing) fs.copyFileSync(newest.abs, path.join(ROOT, n, SYSTEM, f));
+      const rel = path.relative(path.join(ROOT, newest.wiki, SYSTEM), newest.abs);
+      for (const n of missing) {
+        const dest = path.join(ROOT, n, SYSTEM, rel);
+        fs.mkdirSync(path.dirname(dest), { recursive: true });
+        fs.copyFileSync(newest.abs, dest);
+      }
       for (const c of differing) fs.copyFileSync(newest.abs, c.abs);
     }
   }
-  console.log(todo ? `${todo} preference file(s) ${checkOnly ? "to sync" : "synced"}` : "all wikis agree");
+  console.log(todo ? `${todo} preference(s) ${checkOnly ? "to sync" : "synced"}` : "all wikis agree");
+  if (dups) console.log(`${dups} duplicate title(s): delete the extra file by hand`);
 }

@@ -16,6 +16,7 @@
   "exclude": [
     "Modern.TiddlyDev",
     "TW-PKM-Theme",
-    "TW-PKM-Palette"
+    "TW-PKM-Palette",
+    "TW-Folio"
   ]
 }

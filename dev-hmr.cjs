@@ -14,8 +14,18 @@
 // reactively. So on a change we parse the source file into tiddler field objects
 // and push them over Server-Sent Events (SSE — native, zero dependency) to a tiny
 // browser startup module ($:/dev/hmr), which does $tw.wiki.addTiddler(): the
-// override lives in the browser's memory only — nothing is written to disk or to
-// the server store, so there is no cleanup and no drift.
+// override lives in the browser's memory only.
+//
+// The TW server never re-reads the disk either: it keeps the plugins it loaded at
+// boot. So a plugin-source tiddler is also sent to the server (syncServer(), the
+// same PUT the browser uses), unless the server already holds that exact content:
+// a tab opened or reloaded later, even if none was open at the time of the change,
+// gets the current version instead of the boot-time one. The server copy lives in
+// its memory until the next reboot; whether it reaches the disk is up to the
+// wiki's $:/config/SyncFilter (plugins excluded: memory only; a write-back wiki
+// lets its theme through, and writeback.cjs then drops the identical file).
+// The dev wiki's own files (wiki/tiddlers) are not sent: they are already the
+// truth on disk, and a PUT would make the server rewrite them in its own format.
 //
 // ── What can be hot-swapped, and what can't ───────────────────────────
 // Anything that is *content* can be pushed live, whatever the file extension:
@@ -129,6 +139,70 @@ sse.listen(SSE_PORT, () =>
 function broadcast(payload) {
   const line = "data: " + JSON.stringify(payload) + "\n\n";
   for (const res of clients) res.write(line);
+}
+
+// ── server store: keep the TW server in step with the plugin sources ──
+const WIKI_TIDDLERS = path.resolve("wiki/tiddlers").toLowerCase() + path.sep;
+const isWikiFile = (abs) => abs.toLowerCase().startsWith(WIKI_TIDDLERS);
+
+function twRequest(method, title, body) {
+  return new Promise((resolve, reject) => {
+    const req = http.request(
+      {
+        host: "127.0.0.1", // where dev.cjs makes TW listen (localhost may resolve to ::1)
+        port: TW_PORT,
+        method,
+        path: "/recipes/default/tiddlers/" + encodeURIComponent(title),
+        // The tiddlyweb routes refuse a write without this header (CSRF guard).
+        headers: { "X-Requested-With": "TiddlyWiki", "Content-Type": "application/json" },
+      },
+      (res) => {
+        let data = "";
+        res.setEncoding("utf8");
+        res.on("data", (c) => (data += c));
+        res.on("end", () => resolve({ status: res.statusCode, data }));
+      }
+    );
+    req.on("error", reject);
+    req.setTimeout(5000, () => req.destroy(new Error("timeout")));
+    if (body) req.write(body);
+    req.end();
+  });
+}
+
+// Same content as the server's copy (shadow or real)? Every pushed field must match
+// the server's value; the server answers custom fields under `fields`.
+function sameAsServer(fields, json) {
+  let server;
+  try {
+    server = JSON.parse(json);
+  } catch (err) {
+    return false;
+  }
+  const flat = Object.assign({}, server, server.fields || {});
+  if (!fields.type && flat.type === "text/vnd.tiddlywiki") delete flat.type; // GET defaults it
+  return Object.keys(fields).every((k) => (flat[k] || "") === (fields[k] || ""));
+}
+
+// Sent one after the other: a burst of saves stays small, and order is kept.
+let serverQueue = Promise.resolve();
+function syncServer(tiddlers) {
+  serverQueue = serverQueue.then(async () => {
+    const sent = [];
+    for (const fields of tiddlers) {
+      try {
+        const got = await twRequest("GET", fields.title);
+        if (got.status === 200 && sameAsServer(fields, got.data)) continue;
+        const put = await twRequest("PUT", fields.title, JSON.stringify(fields));
+        if (put.status >= 300) throw new Error("HTTP " + put.status);
+        sent.push(fields.title);
+      } catch (err) {
+        // Server down (rebooting): its reboot reloads the plugins from disk anyway.
+        process.stderr.write(`[hmr] server not updated for ${fields.title}: ${err.message}\n`);
+      }
+    }
+    if (sent.length) process.stdout.write(`[hmr] server updated: ${sent.join(", ")}\n`);
+  });
 }
 
 // ── field / .tid / .multids parsing ───────────────────────────────────
@@ -336,7 +410,12 @@ function flush() {
   pending.clear();
   let needsReboot = false;
   const tiddlers = [];
+  const forServer = []; // plugin-source tiddlers only (see syncServer)
   const assets = new Set(); // resolved asset paths to (re)build, deduped
+  const add = (abs, parsed) => {
+    tiddlers.push(...parsed);
+    if (!isWikiFile(abs)) forServer.push(...parsed);
+  };
 
   for (const filename of files) {
     let abs = filename;
@@ -354,9 +433,7 @@ function flush() {
     if (ext === "tid" || ext === "multids") {
       if (!fs.existsSync(abs)) continue;
       try {
-        tiddlers.push(...(ext === "multids" ? parseMultids : parseTid)(
-          fs.readFileSync(abs, "utf8")
-        ));
+        add(abs, (ext === "multids" ? parseMultids : parseTid)(fs.readFileSync(abs, "utf8")));
       } catch (err) {
         process.stderr.write(`[hmr] parse failed for ${abs}: ${err.message}\n`);
       }
@@ -367,7 +444,7 @@ function flush() {
 
   for (const abs of assets) {
     try {
-      tiddlers.push(...assetTiddler(abs));
+      add(abs, assetTiddler(abs));
     } catch (err) {
       process.stderr.write(`[hmr] asset failed for ${abs}: ${err.message}\n`);
     }
@@ -385,6 +462,7 @@ function flush() {
       `[hmr] pushed ${tiddlers.length} tiddler(s): ${tiddlers.map((t) => t.title).join(", ")}\n`
     );
   }
+  if (forServer.length) syncServer(forServer);
 }
 
 process.stdout.write(`[hmr] watching ${WATCH_DIRS.join(", ")}\n`);

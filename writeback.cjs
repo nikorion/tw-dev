@@ -6,7 +6,7 @@
 // created or edited through the web interface is considered part of it.
 //
 // Enabled per project by "twDev": { "writeBack": "src/<name>" } in package.json
-// (see TW-PKM-Theme). dev-hmr.cjs calls onFile() on every real content change under
+// (see TW-Folio). dev-hmr.cjs calls onFile() on every real content change under
 // wiki/tiddlers/.
 //
 // Where a saved tiddler goes, by title:
@@ -119,7 +119,8 @@ function readSaved(abs) {
   const fields = parseFields(norm(fs.readFileSync(meta, "utf8")));
   if (!fields.title) return null;
   const type = fields.type || "";
-  const isText = type === "" || /^text\//.test(type) || /(json|xml|javascript)/.test(type);
+  // application/x-tiddler-dictionary (palettes) and the other x-tiddler types are text too.
+  const isText = type === "" || /^text\//.test(type) || /(json|xml|javascript|x-tiddler)/.test(type);
   return {
     fields,
     text: isText ? norm(fs.readFileSync(base, "utf8")) : null,

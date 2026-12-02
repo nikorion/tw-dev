@@ -3,3 +3,4 @@ type: text/vnd.tiddlywiki
 
 * ''0.1.0'' (2026-09-25) -- Bonjour ! Détection de la langue du navigateur (module JS `startup`, exécuté avant le `startup` du core) et utilitaire `detect-language-lingo`, partagés par les wikis de dev et de démo de nikorion.
 * ''0.1.0'' (2026-09-28) -- Readme, historique et licence traduits (en-GB, fr-FR), selon la langue du wiki.
+* ''0.2.0'' (2026-12-02) -- L'utilitaire de traduction `detect-language-lingo` passe dans son propre plugin, Dev Lingo (`dev-lingo`, dans l'outillage `tw-dev`) : ce plugin ne fait plus que détecter la langue.

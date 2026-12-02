@@ -16,8 +16,8 @@ actions and then immediately calls `$tw.wiki.clearTiddlerEventQueue()` "to
 avoid an unnecessary refresh cycle at startup" — which silently discards
 the pending change event for `$:/language` before `$tw.languageSwitcher`'s
 own change listener ever sees it. A wikitext action can therefore set
-`$:/language` correctly, and our own `detect-language-lingo` picks it up
-fine (it reads the tiddler's live value directly), but the *core* UI
+`$:/language` correctly, and anything reading the tiddler's live value at
+render time (such as `dev-lingo`) picks it up fine, but the *core* UI
 strings stay in the plugin-switcher's original (English) choice for the
 rest of the session, because `$tw.languageSwitcher` never re-runs its
 `switchPlugins()`. Running before core's `startup` avoids the race

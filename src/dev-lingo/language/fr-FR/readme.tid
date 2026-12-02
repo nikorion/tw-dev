@@ -1,0 +1,29 @@
+title: $:/plugins/nikorion/dev-lingo/language/fr-FR/readme
+type: text/vnd.tiddlywiki
+
+Traduit le contenu propre des wikis de dev et de démo de nikorion : les tiddlers qui vivent dans le `wiki/tiddlers/` d'un wiki et qu'aucun plugin ne livre (un `Playground`, un readme de démo, le sous-titre du site). Ce n'est pas un plugin destiné aux utilisateurs : il existe seulement pour que tous les wikis nikorion traduisent leur contenu de la même façon, sans recopier les mêmes tiddlers dans chaque dépôt. Il est livré avec l'outillage `tw-dev`, dans `src/dev-lingo/`.
+
+! Ce qu'il fournit
+
+`$:/plugins/nikorion/dev-lingo/lingo` (tag `$:/tags/Global`) définit la procédure `dev-lingo(title, mode)` et la fonction `dev-lingo-text(title)`. Toutes deux lisent la valeur courante de `$:/language` à chaque rendu : elles suivent aussitôt tout changement de langue.
+
+! Traduire le contenu propre d'un wiki
+
+Les chaînes traduites vivent dans le wiki lui-même, dans `wiki/tiddlers/language/<lang>/*.multids` : un fichier `.multids` par domaine de contenu (par exemple `playground.multids`), titré `$:/nikorion/language/<lang>/<Domaine>/`, avec des lignes `Clé: valeur`.
+
+```
+title: $:/nikorion/language/en-GB/Playground/
+
+Intro: Some introductory sentence.
+Heading: ! A heading
+```
+
+Appelez une clé depuis le wikitext avec `<<dev-lingo "Playground/Intro">>` : elle se résout en `$:/nikorion/language/<lang>/Playground/Intro` pour le `$:/language` courant, avec repli sur la valeur `en-GB`. Ajoutez `mode="block"` quand la valeur contient du contenu de bloc (un titre, une liste). Dans un filtre ou un attribut, utilisez `<<dev-lingo-text "Playground/Intro">>`, qui renvoie le texte lui-même.
+
+! L'utiliser dans un wiki
+
+# Ajoutez `"nikorion/dev-lingo"` au tableau `"plugins"` du `tiddlywiki.info` du wiki. `pnpm dev` et la CI le trouvent grâce à `tw-dev/plugins.json` ; tout le reste (un `pnpm build` local) demande le lien symbolique `<TIDDLYWIKI_PLUGIN_PATH>/nikorion/dev-lingo` vers `tw-dev/src/dev-lingo`.
+# Ajoutez `-[prefix[$:/nikorion/language/]]` à `$:/config/SyncFilter` : les tiddlers issus des fichiers `.multids` ont un titre `$:/…`, et le serveur de dev les aplatirait sinon en fichiers individuels sous `wiki/tiddlers/system/`.
+# N'excluez pas le plugin d'un `publishFilter` : la démo publiée en a besoin aussi.
+
+La langue du wiki elle-même est choisie par un autre plugin, //Detect Language//, d'après la langue du navigateur.

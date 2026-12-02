@@ -1,0 +1,12 @@
+{
+  "title": "$:/plugins/nikorion/dev-lingo",
+  "name": "Dev Lingo",
+  "description": "Translation helper for the own content of nikorion's dev and demo wikis",
+  "list": "readme license history",
+  "author": "nikorion",
+  "version": "0.1.0",
+  "stability": "STABILITY_1_EXPERIMENTAL",
+  "core-version": ">=5.3.5",
+  "type": "application/json",
+  "plugin-type": "plugin"
+}

@@ -33,6 +33,10 @@ A preference set through the UI of one dev wiki (palette, layout, sizes…) is c
 
 A project can opt in with `"twDev": { "writeBack": "src/<name>" }` in its `package.json` (used by TW-Folio), meaning: in that dev wiki, whatever is created or edited from the web interface is part of the plugin. `writeback.cjs` copies each tiddler the browser saves under `wiki/tiddlers/` into the plugin folder (updates the file that ships that title; a new title goes to `styles/`, `images/`, `overrides/` or a `.multids` that owns its prefix), then removes the saved file. Drafts, session state and the wiki's own files that existed at start are left alone. The wiki's `$:/config/SyncFilter` must let those titles through.
 
+## Translating the wikis' own content (Dev Lingo)
+
+`src/dev-lingo/` is a small TiddlyWiki plugin, `$:/plugins/nikorion/dev-lingo`, that translates the tiddlers living in a dev or demo wiki's own `wiki/tiddlers/` (Playground, demo content, the author card): `<<dev-lingo "Domain/Key">>` resolves `$:/nikorion/language/<lang>/Domain/Key` for the current language, with `en-GB` as fallback. Unlike the session plugin (`plugin/`), it is a real plugin listed in each wiki's `tiddlywiki.info` (`"nikorion/dev-lingo"`), so the published demos ship it too. `plugins.json` maps it to this repository, so `pnpm dev` and the CI find it like any other plugin; the plugin library leaves it out. Its readme explains how to use it.
+
 ## Publishing (CI)
 
 - **`.github/workflows/site.yml`**: reusable workflow every plugin repository calls from its `.github/workflows/ci.yml`: lint (if any), `pnpm build` (plugin JSON + demo wiki in `docs/`), then publish `docs/` to that repository's GitHub Pages (`https://nikorion.github.io/<repo>/`).

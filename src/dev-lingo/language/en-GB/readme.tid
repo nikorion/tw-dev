@@ -1,0 +1,29 @@
+title: $:/plugins/nikorion/dev-lingo/language/en-GB/readme
+type: text/vnd.tiddlywiki
+
+Translates the own content of nikorion's dev and demo wikis: the tiddlers that live in a wiki's `wiki/tiddlers/` and are shipped by no plugin (a `Playground`, a demo readme, the site subtitle). Not a feature plugin for end users: it only exists so that every nikorion wiki translates its content the same way, without copying the same tiddlers into every repository. It ships with the `tw-dev` tooling, in `src/dev-lingo/`.
+
+! What it provides
+
+`$:/plugins/nikorion/dev-lingo/lingo` (tag `$:/tags/Global`) defines the procedure `dev-lingo(title, mode)` and the function `dev-lingo-text(title)`. Both read the current value of `$:/language` at render time, so they follow any language change at once.
+
+! Translating a wiki's own content
+
+The translated strings live in the wiki itself, in `wiki/tiddlers/language/<lang>/*.multids`: one `.multids` file per content domain (for example `playground.multids`), titled `$:/nikorion/language/<lang>/<Domain>/`, with `Key: value` lines.
+
+```
+title: $:/nikorion/language/en-GB/Playground/
+
+Intro: Some introductory sentence.
+Heading: ! A heading
+```
+
+Call a key from wikitext with `<<dev-lingo "Playground/Intro">>`: it resolves to `$:/nikorion/language/<lang>/Playground/Intro` for the current `$:/language`, and falls back to the `en-GB` value. Add `mode="block"` when the value holds block content (a heading, a list). Inside a filter or an attribute, use `<<dev-lingo-text "Playground/Intro">>`, which returns the text itself.
+
+! Using it in a wiki
+
+# Add `"nikorion/dev-lingo"` to the `"plugins"` array of the wiki's `tiddlywiki.info`. `pnpm dev` and the CI find it through `tw-dev/plugins.json`; anything else (a local `pnpm build`) needs the symbolic link `<TIDDLYWIKI_PLUGIN_PATH>/nikorion/dev-lingo` pointing to `tw-dev/src/dev-lingo`.
+# Add `-[prefix[$:/nikorion/language/]]` to `$:/config/SyncFilter`: the tiddlers that come from the `.multids` files are titled `$:/…`, and the dev server would otherwise flatten them into individual files under `wiki/tiddlers/system/`.
+# Keep the plugin out of any `publishFilter` exclusion: the published demo needs it too.
+
+The wiki language itself is chosen by another plugin, //Detect Language//, from the browser language.

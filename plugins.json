@@ -1,6 +1,7 @@
 {
   "chart": "TW-Chart",
   "detect-language": "tw-detect-language",
+  "dev-lingo": "tw-dev",
   "dyntable": "TW-Dynamic-Table",
   "font-manager": "TW-Font-Manager",
   "hover-tilt": "TW-Hover-Tilt",

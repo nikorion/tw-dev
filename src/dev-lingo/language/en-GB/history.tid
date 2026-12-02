@@ -1,0 +1,4 @@
+title: $:/plugins/nikorion/dev-lingo/language/en-GB/history
+type: text/vnd.tiddlywiki
+
+* ''0.1.0'' (2026-12-02) -- Hello! The translation helper of nikorion's dev and demo wikis, taken out of Detect Language (where it was `detect-language-lingo`) into the `tw-dev` tooling, renamed `dev-lingo`.

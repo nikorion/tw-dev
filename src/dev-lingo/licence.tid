@@ -1,0 +1,9 @@
+title: $:/plugins/nikorion/dev-lingo/license
+type: text/vnd.tiddlywiki
+
+\whitespace trim
+<$let _lang={{{ [[$:/language]get[text]get[name]else[en-GB]] }}}>
+<$transclude $mode="block" $tiddler={{{ [[$:/plugins/nikorion/dev-lingo/language/]addsuffix<_lang>addsuffix[/license]] }}}>
+<$transclude $mode="block" $tiddler="$:/plugins/nikorion/dev-lingo/language/en-GB/license"/>
+</$transclude>
+</$let>

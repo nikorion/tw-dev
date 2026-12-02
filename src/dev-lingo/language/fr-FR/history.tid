@@ -1,0 +1,4 @@
+title: $:/plugins/nikorion/dev-lingo/language/fr-FR/history
+type: text/vnd.tiddlywiki
+
+* ''0.1.0'' (2026-12-02) -- Bonjour ! L'utilitaire de traduction des wikis de dev et de démo de nikorion, sorti de Detect Language (où il s'appelait `detect-language-lingo`) pour rejoindre l'outillage `tw-dev`, renommé `dev-lingo`.

@@ -1,24 +1,32 @@
 title: $:/plugins/nikorion/detect-language/language/fr-FR/readme
 type: text/vnd.tiddlywiki
 
-Détection partagée de la langue du navigateur pour les wikis de dev et de démo de nikorion. Ce n'est pas un plugin fonctionnel destiné aux utilisateurs : il existe uniquement pour que tous les wikis nikorion (de dev comme de démo publiée) se comportent de la même façon vis-à-vis de la langue, sans recopier les mêmes tiddlers dans chaque dépôt.
+Ouvre le wiki dans la langue du visiteur : quand la langue du navigateur correspond à un plugin de langue installé dans le wiki, toute l'interface de TiddlyWiki s'affiche dans cette langue dès l'ouverture. Sinon, le wiki reste en anglais.
 
 ! Ce qu'il fait
 
-* Un module JS `startup` (`modules/startup.js`) lit `navigator.language` et règle `$:/language` sur la meilleure correspondance parmi les plugins de langue réellement installés dans le wiki (étiquette exacte, puis sous-étiquette principale, puis `en-GB`) — //avant// le module `startup` du core (`"before": ["startup"]`), et non via une action wikitext `$:/tags/StartupAction/Browser`. Cet ordre compte : le module `startup` du core construit `$tw.languageSwitcher` (qui décide quels shadows de plugin de langue — libellés des boutons, des menus, toute l'UI du core — sont effectivement actifs) en lisant `$:/language` une seule fois, puis appelle aussitôt `$tw.wiki.clearTiddlerEventQueue()` pour éviter un rafraîchissement inutile au démarrage. Une action wikitext `StartupAction/Browser` s'exécute //après// cette unique lecture, et l'évènement de changement qu'elle émet ensuite pour `$:/language` est silencieusement jeté par ce même vidage de file : `$:/language` finit avec la bonne valeur, mais l'UI du core reste, pour toute la session, sur le choix fait par `$tw.languageSwitcher` à sa construction (l'anglais par défaut). S'exécuter avant `startup` supprime la course : `$:/language` est déjà juste quand `$tw.languageSwitcher` est construit.
+À chaque ouverture, le plugin lit la langue du navigateur (`$:/info/browser/language`, fournie par le cœur) et choisit le plugin de langue installé le plus proche :
 
-! L'utiliser dans un wiki
+# la langue exacte, par exemple le français de France `fr-FR` pour un navigateur en `fr-FR` ;
+# sinon la même langue d'un autre pays, par exemple `fr-FR` pour un navigateur en `fr-CA` ;
+# sinon l'anglais, la langue intégrée à TiddlyWiki.
 
-# Vérifier que le lien symbolique du plugin existe dans `TIDDLYWIKI_PLUGIN_PATH` — `<TIDDLYWIKI_PLUGIN_PATH>/nikorion/detect-language` pointant vers le `src/detect-language` de ce dépôt. C'est lui qui résout réellement le plugin ; une entrée `"pluginPath"` dans `tiddlywiki.info` ne le fait //pas// (le chargeur de plugins de TiddlyWiki ne la lit pas).
-# Ajouter `"nikorion/detect-language"` au tableau `"plugins"` du `tiddlywiki.info` du wiki.
-# Ajouter chaque langue à détecter dans `"languages"` (ex. `["fr-FR"]`) — chacune doit elle-même se résoudre en plugin de langue TiddlyWiki.
-# Ajouter `-[[$:/language]]` à `$:/config/SyncFilter`, pour que la valeur détectée reste en mémoire et ne soit jamais réécrite sur disque comme vrai tiddler.
-# Ne pas exclure le plugin d'un `publishFilter` — la même détection doit tourner dans la démo publiée, pas seulement dans le wiki de dev.
+Le résultat devient la langue //par défaut// du wiki :
 
-! Traduire le contenu propre d'un wiki
+* une langue que vous choisissez à la main (//Panneau de contrôle → Apparence → Langue//) l'emporte toujours, et elle est conservée comme d'habitude ;
+* la langue détectée n'est jamais enregistrée dans le wiki : un wiki partagé s'ouvre dans la langue de chaque visiteur, tant que personne n'en a choisi une dans le wiki enregistré.
 
-Ce n'est plus le rôle de ce plugin depuis la 0.2.0 : le plugin //Dev Lingo// (`$:/plugins/nikorion/dev-lingo`, livré avec l'outillage `tw-dev`) traduit les tiddlers qui vivent dans le `wiki/tiddlers/` d'un wiki.
+! L'utiliser
 
-! Non inclus
+# Installez le plugin.
+# Installez les plugins de langue que vous voulez proposer (//Panneau de contrôle → Plugins → Obtenir d'autres plugins//, onglet Langues). Sans eux, seul l'anglais est disponible.
 
-Pas d'onglet de réglages, pas de chaînes d'interface propres (seuls son readme, son historique et sa licence sont traduits), pas de wiki de dev dans ce dépôt (volontairement minimal — il n'a de sens que chargé depuis un autre wiki, pas lancé seul).
+Il n'y a rien d'autre à régler, sur un wiki en un seul fichier comme sur un wiki Node.js.
+
+! Pourquoi un plugin ?
+
+TiddlyWiki a une action de démarrage qui fait un travail voisin (`$:/_Startup/SetLanguage`, utilisée sur tiddlywiki.com), mais depuis la version 5.3.7 elle change `$:/language` trop tard : l'interface reste en anglais jusqu'à ce qu'on choisisse de nouveau la langue. Ce plugin règle la langue avant que TiddlyWiki construise son interface, si bien que l'interface est juste dès l'ouverture.
+
+! Prérequis
+
+TiddlyWiki >= 5.3.5.

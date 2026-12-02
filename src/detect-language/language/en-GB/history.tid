@@ -3,4 +3,4 @@ type: text/vnd.tiddlywiki
 
 * ''0.1.0'' (2026-09-25) -- Hello! Browser-language detection (JS `startup` module, run before core's `startup`) and the `detect-language-lingo` helper, shared by nikorion's dev and demo wikis.
 * ''0.1.0'' (2026-09-28) -- Readme, history and licence translated (en-GB, fr-FR), following the wiki language.
-* ''0.2.0'' (2026-12-02) -- The translation helper `detect-language-lingo` moves to its own plugin, Dev Lingo (`dev-lingo`, in the `tw-dev` tooling): this plugin now only detects the language.
+* ''0.2.0'' (2026-12-02) -- Now a plugin for any wiki, in the nikorion plugin library. The detected language is the //default// value of `$:/language`, never saved: a language chosen by hand always wins. The browser language is read from `$:/info/browser/language`, after the core fills it. The translation helper `detect-language-lingo` moves to its own plugin, Dev Lingo (`dev-lingo`, in the `tw-dev` tooling).

@@ -1,7 +1,8 @@
 {
   "title": "$:/plugins/nikorion/detect-language",
   "name": "Detect Language",
-  "description": "Browser-language auto-detection, shared by nikorion's dev and demo wikis",
+  "description": "Opens the wiki in the browser's language, when a matching language plugin is installed",
+  "source": "https://github.com/nikorion/TW-Detect-Language",
   "list": "readme license history",
   "author": "nikorion",
   "version": "0.2.0",

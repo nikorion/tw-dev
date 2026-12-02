@@ -3,46 +3,54 @@ title: $:/plugins/nikorion/detect-language/modules/startup.js
 type: application/javascript
 module-type: startup
 
-Browser-language auto-detection, run once at boot — in every nikorion dev
-wiki and in their built demo sites alike. Adapted from Modern.TiddlyDev's
-startup actions, generalised: instead of hardcoding one language, it picks
-among the language plugins actually installed in the current wiki.
+Browser-language detection, run once at boot: the wiki opens in the visitor's
+language when a matching language plugin is installed, in English otherwise.
 
-This has to run as a JS `startup` module ordered *before* core's own
-`startup` module (`core/modules/startup.js`, which constructs
-`$tw.languageSwitcher`), not as a `$:/tags/StartupAction/Browser` wikitext
-action. Core's `startup` module runs `$:/tags/StartupAction/Browser`
-actions and then immediately calls `$tw.wiki.clearTiddlerEventQueue()` "to
-avoid an unnecessary refresh cycle at startup" — which silently discards
-the pending change event for `$:/language` before `$tw.languageSwitcher`'s
-own change listener ever sees it. A wikitext action can therefore set
-`$:/language` correctly, and anything reading the tiddler's live value at
-render time (such as `dev-lingo`) picks it up fine, but the *core* UI
-strings stay in the plugin-switcher's original (English) choice for the
-rest of the session, because `$tw.languageSwitcher` never re-runs its
-`switchPlugins()`. Running before core's `startup` avoids the race
-entirely: `$:/language` is already correct by the time `$tw.languageSwitcher`
-is constructed and makes its one and only `switchPlugins()` call.
+── How the language is set ────────────────────────────────────────────────
+The detected language is not written to $:/language. It is given as the
+*default* value of $:/language: a shadow tiddler, baked into a small in-memory
+plugin ($:/temp/nikorion/detect-language), the way the core bakes its
+$:/info/… tiddlers. So:
+  • a language chosen by hand (Control Panel) is a real $:/language tiddler,
+    which overrides the shadow: the choice is always respected;
+  • nothing detected is ever saved ($:/temp/ is never saved or synced), and
+    detection runs again at every load while nobody has chosen.
+The in-memory plugin has its own plugin type (not "plugin"), so it is not
+listed in the Control Panel, and a high plugin-priority, so its shadow wins
+over the core's default $:/language (en-GB).
 
-Resolution order for navigator.language:
-1. exact BCP-47 tag match against installed language plugins (fr-FR → fr-FR);
-2. primary-subtag match (fr-CA → fr-FR);
-3. fallback en-GB (TiddlyWiki's built-in default, always available).
+── Why a JS startup module, before core's `startup` ───────────────────────
+Core's `startup` module builds $tw.languageSwitcher, which reads $:/language
+once to decide which language plugin is active (the whole core UI), then runs
+the startup actions, then calls $tw.wiki.clearTiddlerEventQueue(). A startup
+action that changes $:/language therefore comes too late: its change event is
+discarded before the switcher's listener sees it, and the core UI stays in
+English (TiddlyWiki 5.3.7 and later; see "Planned fix in TiddlyWiki" in the
+repository README). Running before `startup` avoids this: the default value is
+in place when the switcher is built.
 
-Each consuming wiki's $:/config/SyncFilter excludes $:/language, so the
-value set here stays in memory only — nothing is persisted to disk.
+It runs after core's `info` module, which fills $:/info/browser/language
+(navigator.language) — read here, so the plugin relies on the core's own
+source of the browser language.
+
+Resolution of the browser language against the installed language plugins:
+1. exact BCP-47 tag (fr-FR → fr-FR);
+2. primary subtag (fr-CA → fr-FR);
+3. otherwise en-GB, TiddlyWiki's built-in language.
 \*/
 
 "use strict";
 
+var PLUGIN_TITLE = "$:/temp/nikorion/detect-language";
+
 exports.name = "nikorion-detect-language";
 exports.platforms = ["browser"];
-exports.after = ["load-modules"];
+exports.after = ["load-modules","info"];
 exports.before = ["startup"];
 exports.synchronous = true;
 
 exports.startup = function() {
-	var browserLanguage = (typeof navigator !== "undefined" && navigator.language) || "en-GB";
+	var browserLanguage = $tw.wiki.getTiddlerText("$:/info/browser/language") || "en-GB";
 	var primary = browserLanguage.split("-")[0].toLowerCase();
 	var languageTitles = $tw.wiki.filterTiddlers("[plugin-type[language]]");
 	var exactMatch, primaryMatch;
@@ -55,5 +63,16 @@ exports.startup = function() {
 			primaryMatch = title;
 		}
 	});
-	$tw.wiki.setText("$:/language","text",undefined,exactMatch || primaryMatch || "$:/languages/en-GB");
+	var detected = exactMatch || primaryMatch || "$:/languages/en-GB";
+	// Bake the default $:/language into an in-memory plugin (see the header)
+	$tw.wiki.addTiddler(new $tw.Tiddler({
+		title: PLUGIN_TITLE,
+		type: "application/json",
+		"plugin-type": "nikorion-language-default",
+		"plugin-priority": "1000",
+		text: JSON.stringify({tiddlers: {"$:/language": {title: "$:/language", text: detected}}})
+	}));
+	$tw.wiki.readPluginInfo([PLUGIN_TITLE]);
+	$tw.wiki.registerPluginTiddlers("nikorion-language-default",[PLUGIN_TITLE]);
+	$tw.wiki.unpackPluginTiddlers();
 };

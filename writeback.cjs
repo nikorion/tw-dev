@@ -70,12 +70,10 @@ function walk(dir, out) {
 function buildIndex(pluginDirs) {
   const titles = new Map();
   const prefixes = []; // { prefix, file }
-  const files = [];
-  for (const d of pluginDirs) {
-    for (const file of walk(d, [])) {
-      if (path.relative(d, file).split(path.sep)[0] !== "language") files.push(file);
-    }
-  }
+  // Every folder counts, language/ included: its readmes and lingo strings are shipped
+  // titles like any other. Skipping it made their HMR echo look new, and each one was
+  // written to overrides/ as a duplicate of its source (seen 2026-12-02, TW-Folio).
+  const files = pluginDirs.flatMap((d) => walk(d, []));
   for (const file of files) {
     if (file.endsWith(".tid")) {
       const { head } = splitTid(fs.readFileSync(file, "utf8"));

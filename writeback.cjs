@@ -6,8 +6,14 @@
 // created or edited through the web interface is considered part of it.
 //
 // Enabled per project by "twDev": { "writeBack": "src/<name>" } in package.json
-// (see TW-Folio). dev-hmr.cjs calls onFile() on every real content change under
+// (see TW-Themes). dev-hmr.cjs calls onFile() on every real content change under
 // wiki/tiddlers/.
+//
+// Several plugins in one project (TW-Themes: one theme per src/<name>/): "dirs" may hold
+// "src/*", every src/<name>/ with a plugin.info, read again at each save so a new theme
+// folder counts at once. A new tiddler then goes to the plugin whose title prefixes its
+// own ($:/themes/nikorion/kern/… → src/kern/), else to the active theme ($:/theme, as
+// saved in wiki/tiddlers/), else to "default".
 //
 // Where a saved tiddler goes, by title:
 //   • already shipped by the plugin:
@@ -145,17 +151,67 @@ function serialise(fields, text) {
   return lines.join("\n") + "\n\n" + text.replace(/\n+$/, "") + "\n";
 }
 
+// The title of the plugin a source folder holds (its plugin.info), or "".
+function pluginTitleOf(dir) {
+  try {
+    return JSON.parse(fs.readFileSync(path.join(dir, "plugin.info"), "utf8")).title || "";
+  } catch {
+    return "";
+  }
+}
+
 // `config` is the "writeBack" value of package.json: a folder, or
-// { "dirs": [folders searched for the shipped titles], "default": folder for new ones,
-//   "createNew": false to leave titles unknown to those folders in the wiki }.
+// { "dirs": [folders searched for the shipped titles, "src/*" = every src/<name>/ with a
+//            plugin.info], "default": folder for new ones,
+//   "createNew": false to leave titles unknown to those folders in the wiki,
+//   "keep": [titles that always stay in the wiki, even when a plugin ships them] }.
 function create(projectDir, config, log) {
   const cfg = typeof config === "string" ? { dirs: [config], default: config } : config;
-  const dirs = cfg.dirs.map((d) => path.resolve(projectDir, d));
-  const pluginDir = path.resolve(projectDir, cfg.default || cfg.dirs[0]);
+  const keep = new Set(cfg.keep || []);
   const wikiDir = path.resolve(projectDir, "wiki", "tiddlers");
   const inWiki = (abs) => path.resolve(abs).toLowerCase().startsWith(wikiDir.toLowerCase() + path.sep);
   // The wiki's own content: files that exist before anything is saved.
   const owned = titlesOf(wikiDir);
+
+  function sourceDirs() {
+    return cfg.dirs.flatMap((d) => {
+      if (!d.endsWith("/*")) return [path.resolve(projectDir, d)];
+      const root = path.resolve(projectDir, d.slice(0, -2));
+      if (!fs.existsSync(root)) return [];
+      return fs
+        .readdirSync(root, { withFileTypes: true })
+        .filter((e) => e.isDirectory() && fs.existsSync(path.join(root, e.name, "plugin.info")))
+        .map((e) => path.join(root, e.name));
+    });
+  }
+
+  // Text of a tiddler saved in the wiki folder ("" if none).
+  function wikiText(title) {
+    for (const file of walk(wikiDir, [])) {
+      if (!file.endsWith(".tid")) continue;
+      const { head, body } = splitTid(fs.readFileSync(file, "utf8"));
+      if (parseFields(head).title === title) return body.trim();
+    }
+    return "";
+  }
+
+  // Folder that receives a NEW tiddler.
+  function targetDir(title, dirs) {
+    const plugins = dirs.map((dir) => ({ dir, title: pluginTitleOf(dir) })).filter((x) => x.title);
+    const byPrefix = plugins
+      .filter((x) => title.startsWith(x.title + "/"))
+      .sort((a, b) => b.title.length - a.title.length)[0];
+    if (byPrefix) return byPrefix.dir;
+    if (plugins.length > 1) {
+      const active = plugins.find((x) => x.title === wikiText("$:/theme"));
+      if (active) return active.dir;
+    }
+    return path.resolve(projectDir, cfg.default || dirs[0]);
+  }
+
+  // Folder (among dirs) that holds a given source file.
+  const dirOf = (file, dirs) =>
+    dirs.find((d) => path.resolve(file).toLowerCase().startsWith(d.toLowerCase() + path.sep)) || dirs[0];
 
   function uniquePath(dir, name, ext) {
     fs.mkdirSync(dir, { recursive: true });
@@ -164,13 +220,13 @@ function create(projectDir, config, log) {
     return p;
   }
 
-  function createNew(saved, index) {
+  function createNew(saved, index, pluginDir) {
     const { title } = saved.fields;
     if (saved.binary) {
       const dest = uniquePath(path.join(pluginDir, "images"), path.basename(saved.binary.base), "");
       fs.copyFileSync(saved.binary.base, dest);
       fs.copyFileSync(saved.binary.meta, dest + ".meta");
-      return path.relative(pluginDir, dest);
+      return path.relative(projectDir, dest);
     }
     const value = saved.text.replace(/\n+$/, "");
     const owner = index.prefixes
@@ -182,25 +238,26 @@ function create(projectDir, config, log) {
       while (lines.length && lines[lines.length - 1] === "") lines.pop();
       lines.push(`${key}: ${value}`, "");
       fs.writeFileSync(owner.file, lines.join("\n"));
-      return path.relative(pluginDir, owner.file);
+      return path.relative(projectDir, owner.file);
     }
     const isStyle =
       saved.fields.type === "text/css" || /(^| )\$:\/tags\/Stylesheet( |$)/.test(saved.fields.tags || "");
     const dir = path.join(pluginDir, isStyle ? "styles" : "overrides");
     const file = uniquePath(dir, slugOf(title), ".tid");
     fs.writeFileSync(file, serialise(saved.fields, saved.text));
-    return path.relative(pluginDir, file);
+    return path.relative(projectDir, file);
   }
 
-  function apply(saved, index) {
+  function apply(saved, index, dirs) {
     const { title } = saved.fields;
-    if (saved.binary) return index.titles.has(title) ? "same" : createNew(saved, index);
+    if (saved.binary) return index.titles.has(title) ? "same" : createNew(saved, index, targetDir(title, dirs));
     const hit = index.titles.get(title);
     if (!hit) {
       const owned = index.prefixes.some((x) => title.startsWith(x.prefix));
       if (cfg.createNew === false && !owned) return null; // unknown title: stays in the wiki
-      return createNew(saved, index);
+      return createNew(saved, index, targetDir(title, dirs));
     }
+    const pluginDir = dirOf(hit.file, dirs);
     if (hit.kind === "tid") {
       const { head, body } = splitTid(fs.readFileSync(hit.file, "utf8"));
       if (body.replace(/\n+$/, "") === saved.text.replace(/\n+$/, "")) return "same";
@@ -212,7 +269,7 @@ function create(projectDir, config, log) {
         else lines.push("modified: " + modified);
       }
       fs.writeFileSync(hit.file, lines.join("\n") + "\n\n" + saved.text.replace(/\n+$/, "") + "\n");
-      return path.relative(pluginDir, hit.file);
+      return path.relative(projectDir, hit.file);
     }
     // a line of a .multids file
     const value = saved.text.replace(/\n+$/, "");
@@ -224,7 +281,7 @@ function create(projectDir, config, log) {
       fs.writeFileSync(hit.file, lines.join("\n"));
       const file = uniquePath(path.join(pluginDir, "overrides"), slugOf(title), ".tid");
       fs.writeFileSync(file, serialise(saved.fields, saved.text));
-      return path.relative(pluginDir, file);
+      return path.relative(projectDir, file);
     }
     if (i >= 0 && lines[i] === `${hit.key}: ${value}`) return "same";
     if (i >= 0) lines[i] = `${hit.key}: ${value}`;
@@ -233,7 +290,7 @@ function create(projectDir, config, log) {
       lines.push(`${hit.key}: ${value}`, "");
     }
     fs.writeFileSync(hit.file, lines.join("\n"));
-    return path.relative(pluginDir, hit.file);
+    return path.relative(projectDir, hit.file);
   }
 
   return {
@@ -245,11 +302,12 @@ function create(projectDir, config, log) {
       if (!saved) return false;
       const { title } = saved.fields;
       if (saved.fields["draft.of"] || TRANSIENT.some((r) => r.test(title))) return false;
-      if (owned.has(title)) return false; // the wiki's own content stays in the wiki
+      if (owned.has(title) || keep.has(title)) return false; // the wiki's own content stays in the wiki
+      const dirs = sourceDirs();
       const index = buildIndex(dirs);
       let target;
       try {
-        target = apply(saved, index);
+        target = apply(saved, index, dirs);
       } catch (err) {
         log(`[writeback] ${title}: ${err.message} — kept in the wiki`);
         return false;

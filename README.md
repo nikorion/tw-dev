@@ -31,7 +31,24 @@ A preference set through the UI of one dev wiki (palette, layout, sizes…) is c
 
 ## Write-back to the plugin sources
 
-A project can opt in with `"twDev": { "writeBack": "src/<name>" }` in its `package.json` (used by TW-Folio), meaning: in that dev wiki, whatever is created or edited from the web interface is part of the plugin. `writeback.cjs` copies each tiddler the browser saves under `wiki/tiddlers/` into the plugin folder (updates the file that ships that title; a new title goes to `styles/`, `images/`, `overrides/` or a `.multids` that owns its prefix), then removes the saved file. Drafts, session state and the wiki's own files that existed at start are left alone. The wiki's `$:/config/SyncFilter` must let those titles through.
+A project can opt in with `"twDev": { "writeBack": "src/<name>" }` in its `package.json`, meaning: in that dev wiki, whatever is created or edited from the web interface is part of the plugin. `writeback.cjs` copies each tiddler the browser saves under `wiki/tiddlers/` into the plugin folder (updates the file that ships that title; a new title goes to `styles/`, `images/`, `overrides/` or a `.multids` that owns its prefix), then removes the saved file. Drafts, session state and the wiki's own files that existed at start are left alone. The wiki's `$:/config/SyncFilter` must let those titles through.
+
+A project with several plugins (TW-Themes: one theme per `src/<name>/`) uses the object form:
+
+```json
+"twDev": {
+  "writeBack": {
+    "dirs": ["src/*"],
+    "default": "src/folio",
+    "keep": ["$:/theme", "$:/palette"]
+  }
+}
+```
+
+- `dirs` lists the plugin folders; `"src/*"` stands for every `src/<name>/` that holds a `plugin.info`, read again at each save, so a new plugin needs no restart.
+- A title that a plugin already ships updates the file of that plugin.
+- A new title goes to the plugin whose title starts it (`$:/themes/nikorion/kern/…` goes to the plugin `$:/themes/nikorion/kern`), otherwise to the active theme (the `$:/theme` of `wiki/tiddlers/`) if it is one of the `dirs`, otherwise to `default`.
+- `keep` lists titles that always stay in the wiki, even when a plugin ships them: in TW-Themes, the theme and palette chosen in the dev wiki.
 
 ## Translating the wikis' own content (Dev Lingo)
 

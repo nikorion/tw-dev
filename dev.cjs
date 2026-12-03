@@ -124,7 +124,10 @@ function writeSessionPlugin(ssePort) {
       "--config", path.join(__dirname, "nodemon.json"),
       ...watchArgs,
       "--ext", "js,info",
-      "--exec", `tiddlywiki "++${pluginDir}" wiki --listen port=${twPort}`,
+      // filesystem and tiddlyweb are loaded for the server only, never listed in
+      // wiki/tiddlywiki.info: in `--build`, their syncer would save the demo
+      // target's --setfield changes (image tiddlers) back into wiki/tiddlers/.
+      "--exec", `tiddlywiki "++${pluginDir}" +plugins/tiddlywiki/filesystem +plugins/tiddlywiki/tiddlyweb wiki --listen port=${twPort}`,
     ],
     { stdio: "inherit", env }
   );

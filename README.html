@@ -44,8 +44,9 @@
   --code-inline: #ffc48d;
 
   --police: "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, "Inter", "Noto Sans", Roboto, Ubuntu, sans-serif;
-  --police-sous-titre: Cambria, Georgia, "Sitka Text", "Palatino Linotype", serif;
-  --police-titre: "Sitka Heading", "Sitka Display", "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Cambria, Georgia, serif;
+  /* Palatino for every heading (2026-12-09, same stack as the TiddlyWiki theme Flexoki-APCA): Palatino Linotype (Windows),
+     Palatino (macOS), then free clones of it found on Linux: Domitian, TeX Gyre Pagella, P052, URW Palladio L. */
+  --police-titre: "Palatino Linotype", Palatino, Domitian, "TeX Gyre Pagella", P052, "URW Palladio L", "Book Antiqua", Georgia, serif;
   --police-code: "Cascadia Code", "JetBrains Mono", "Fira Code", ui-monospace, "SF Mono", Consolas, "Liberation Mono", monospace;
 
   --mesure: 32.5em; /* en em : suit la taille du texte ; <= 80 caractères sur les lignes les plus denses (WCAG 1.4.8 AAA, mesuré) */
@@ -441,7 +442,7 @@
 
   .prose h2, .prose h3, .prose h4, .prose h5, .prose h6 {
     position: relative;
-    font-family: var(--police-sous-titre);
+    font-family: var(--police-titre);
     color: var(--texte-fort);
     line-height: 1.25;
     letter-spacing: -0.005em;

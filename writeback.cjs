@@ -26,10 +26,21 @@
 //                       overrides/<slug>.tid and the line is dropped)
 //   • new, under a prefix a .multids of the plugin owns (a new Vanilla setting)
 //       → one line appended to that file
-//   • new otherwise
-//       stylesheet (type text/css or tagged $:/tags/Stylesheet) → styles/<slug>.tid
-//       binary (image, font…)                                  → images/<file> + .meta
-//       anything else                                          → overrides/<slug>.tid
+//   • new otherwise, first match wins (see folderFor):
+//       binary (image, font…)                                   → images/<file> + .meta
+//       override: a title someone else ships (core, Vanilla, a
+//         third-party plugin of the wiki), or under $:/core/,
+//         $:/language/, $:/palettes/, $:/plugins/ or a theme
+//         outside $:/themes/nikorion/                            → overrides/<slug>.tid
+//       image as text (SVG)                                     → images/<slug>.tid
+//       stylesheet (type text/css or tag $:/tags/Stylesheet)   → styles/<slug>.tid
+//       palette (tag $:/tags/Palette)                           → palettes/<slug>.tid
+//       procedures (tag $:/tags/Global or $:/tags/Macro)        → procedures/<slug>.tid
+//       interface piece (any other $:/tags/… tag)               → ui/<slug>.tid
+//       setting ($:/config/…)                                   → config/<slug>.tid
+//       anything else                                           → content/<slug>.tid
+//     The server cannot see the shadow tiddlers of the browser: "someone else ships" is
+//     read from disk (TiddlyWiki's core and Vanilla, the plugin files of wiki/tiddlers/).
 //
 // Never taken: drafts, session/state tiddlers (see TRANSIENT) and the tiddlers that were
 // already files of wiki/tiddlers/ when the server started — the wiki's own content
@@ -180,6 +191,72 @@ function pluginOf(dir) {
   }
 }
 
+// Titles shipped by others, read once from disk: TiddlyWiki's core and the Vanilla theme of the
+// installed tiddlywiki package, and every plugin file (.json with a "tiddlers" text) of the wiki.
+function foreignTitles(projectDir, wikiDir) {
+  const out = new Set();
+  const fromDir = (dir) => {
+    for (const file of walk(dir, [])) {
+      if (file.endsWith(".tid") || file.endsWith(".meta")) {
+        const t = parseFields(splitTid(fs.readFileSync(file, "utf8")).head).title;
+        if (t) out.add(t);
+      } else if (file.endsWith(".multids")) {
+        const { head, body } = splitTid(fs.readFileSync(file, "utf8"));
+        const prefix = parseFields(head).title || "";
+        for (const line of body.split("\n")) {
+          const m = /^([^:]+):/.exec(line);
+          if (m && prefix) out.add(prefix + m[1].trim());
+        }
+      }
+    }
+  };
+  try {
+    const tw = path.dirname(require.resolve("tiddlywiki/package.json", { paths: [projectDir] }));
+    fromDir(path.join(tw, "core"));
+    fromDir(path.join(tw, "themes", "tiddlywiki", "vanilla"));
+  } catch {
+    // no local tiddlywiki: the prefixes of FOREIGN_PREFIXES still apply
+  }
+  for (const file of walk(wikiDir, [])) {
+    if (!file.endsWith(".json")) continue;
+    try {
+      const outer = JSON.parse(fs.readFileSync(file, "utf8"));
+      // a tiddler (or an array of them) whose text is the plugin, or the plugin text itself
+      // (a .json with a .meta sidecar)
+      for (const t of Array.isArray(outer) ? outer : [outer]) {
+        const inner = t && (t.tiddlers ? t : typeof t.text === "string" && JSON.parse(t.text));
+        if (inner && inner.tiddlers) for (const k of Object.keys(inner.tiddlers)) out.add(k);
+      }
+    } catch {
+      // not a plugin file
+    }
+  }
+  return out;
+}
+
+const FOREIGN_PREFIXES = ["$:/core/", "$:/language/", "$:/palettes/", "$:/plugins/"];
+const hasTag = (fields, tag) => ` ${fields.tags || ""} `.includes(` ${tag} `) || (fields.tags || "").includes(`[[${tag}]]`);
+
+// Folder of a plugin that receives a new tiddler (see the table at the top of this file).
+function folderFor(fields, foreign, binary) {
+  const title = fields.title;
+  const type = fields.type || "";
+  if (binary) return "images";
+  if (
+    foreign.has(title) ||
+    FOREIGN_PREFIXES.some((p) => title.startsWith(p)) ||
+    (title.startsWith("$:/themes/") && !title.startsWith("$:/themes/nikorion/"))
+  )
+    return "overrides";
+  if (type.startsWith("image/")) return "images";
+  if (type === "text/css" || hasTag(fields, "$:/tags/Stylesheet")) return "styles";
+  if (hasTag(fields, "$:/tags/Palette")) return "palettes";
+  if (hasTag(fields, "$:/tags/Global") || hasTag(fields, "$:/tags/Macro")) return "procedures";
+  if (/(^|\s|\[\[)\$:\/tags\//.test(fields.tags || "")) return "ui";
+  if (title.startsWith("$:/config/")) return "config";
+  return "content";
+}
+
 // `config` is the "writeBack" value of package.json: a folder, or
 // { "dirs": [folders searched for the shipped titles, "src/*" = every src/<name>/ with a
 //            plugin.info], "default": folder for new ones,
@@ -192,6 +269,8 @@ function create(projectDir, config, log) {
   const inWiki = (abs) => path.resolve(abs).toLowerCase().startsWith(wikiDir.toLowerCase() + path.sep);
   // The wiki's own content: files that exist before anything is saved.
   const owned = titlesOf(wikiDir);
+  let foreign = null; // read on the first new tiddler
+  const foreignSet = () => foreign || (foreign = foreignTitles(projectDir, wikiDir));
 
   function sourceDirs() {
     return cfg.dirs.flatMap((d) => {
@@ -291,9 +370,7 @@ function create(projectDir, config, log) {
       fs.writeFileSync(owner.file, lines.join("\n"));
       return path.relative(projectDir, owner.file);
     }
-    const isStyle =
-      saved.fields.type === "text/css" || /(^| )\$:\/tags\/Stylesheet( |$)/.test(saved.fields.tags || "");
-    const dir = path.join(pluginDir, isStyle ? "styles" : "overrides");
+    const dir = path.join(pluginDir, folderFor(saved.fields, foreignSet(), false));
     const file = uniquePath(dir, slugOf(title), ".tid");
     fs.writeFileSync(file, serialise(saved.fields, saved.text));
     return path.relative(projectDir, file);
@@ -333,7 +410,7 @@ function create(projectDir, config, log) {
       // does not fit on one line: give it its own file and drop the line
       if (i >= 0) lines.splice(i, 1);
       fs.writeFileSync(hit.file, lines.join("\n"));
-      const file = uniquePath(path.join(pluginDir, "overrides"), slugOf(title), ".tid");
+      const file = uniquePath(path.join(pluginDir, folderFor(saved.fields, foreignSet(), false)), slugOf(title), ".tid");
       fs.writeFileSync(file, serialise(saved.fields, saved.text));
       return path.relative(projectDir, file);
     }

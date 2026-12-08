@@ -31,7 +31,7 @@ A preference set through the UI of one dev wiki (palette, layout, sizes…) is c
 
 ## Write-back to the plugin sources
 
-A project can opt in with `"twDev": { "writeBack": "src/<name>" }` in its `package.json`, meaning: in that dev wiki, whatever is created or edited from the web interface is part of the plugin. `writeback.cjs` copies each tiddler the browser saves under `wiki/tiddlers/` into the plugin folder (updates the file that ships that title; a new title goes to `styles/`, `images/`, `overrides/` or a `.multids` that owns its prefix), then removes the saved file. Drafts, session state and the wiki's own files that existed at start are left alone. The wiki's `$:/config/SyncFilter` must let those titles through.
+A project can opt in with `"twDev": { "writeBack": "src/<name>" }` in its `package.json`, meaning: in that dev wiki, whatever is created or edited from the web interface is part of the plugin. `writeback.cjs` copies each tiddler the browser saves under `wiki/tiddlers/` into the plugin folder (updates the file that ships that title; a new title goes to a `.multids` that owns its prefix, else to a folder by kind: `overrides/` for a title someone else ships, `images/`, `styles/`, `palettes/`, `procedures/`, `ui/`, `config/`, `content/`; the table is at the top of `writeback.cjs`), then removes the saved file. Drafts, session state and the wiki's own files that existed at start are left alone. The wiki's `$:/config/SyncFilter` must let those titles through.
 
 A project with several plugins (TW-Themes: one theme per `src/<name>/`) uses the object form:
 

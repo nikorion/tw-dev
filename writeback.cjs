@@ -13,7 +13,11 @@
 // "src/*", every src/<name>/ with a plugin.info, read again at each save so a new theme
 // folder counts at once. A new tiddler then goes to the plugin whose title prefixes its
 // own ($:/themes/nikorion/kern/… → src/kern/), else to the active theme ($:/theme, as
-// saved in wiki/tiddlers/), else to "default".
+// saved in wiki/tiddlers/), else to "default". Only the active theme's shadows exist in
+// the browser, so the other themes are ignored when a title is looked up: a title two
+// themes ship (the same Vanilla setting) goes to the active one, and a title only an
+// inactive theme ships is new for the active one. An HMR echo of any source is still
+// recognised and dropped.
 //
 // Where a saved tiddler goes, by title:
 //   • already shipped by the plugin:
@@ -71,31 +75,46 @@ function walk(dir, out) {
   return out;
 }
 
-// title → { kind: "tid"|"multids", file, key? } for every tiddler the plugin ships,
-// plus the prefixes owned by its .multids files.
+// title → [{ kind: "tid"|"multids", file, dir, key? }, …] for every tiddler the plugins
+// ship, one entry per plugin folder that ships it (two themes may override the same
+// Vanilla setting), plus the prefixes owned by their .multids files.
 function buildIndex(pluginDirs) {
   const titles = new Map();
-  const prefixes = []; // { prefix, file }
+  const prefixes = []; // { prefix, file, dir }
+  const add = (title, hit) => {
+    const hits = (titles.get(title) || []).filter((h) => h.dir !== hit.dir);
+    titles.set(title, hits.concat(hit));
+  };
   // Every folder counts, language/ included: its readmes and lingo strings are shipped
   // titles like any other. Skipping it made their HMR echo look new, and each one was
   // written to overrides/ as a duplicate of its source (seen 2026-12-02, TW-Folio).
-  const files = pluginDirs.flatMap((d) => walk(d, []));
-  for (const file of files) {
-    if (file.endsWith(".tid")) {
-      const { head } = splitTid(fs.readFileSync(file, "utf8"));
-      const f = parseFields(head);
-      if (f.title) titles.set(f.title, { kind: "tid", file });
-    } else if (file.endsWith(".multids")) {
-      const { head, body } = splitTid(fs.readFileSync(file, "utf8"));
-      const prefix = parseFields(head).title || "";
-      if (prefix) prefixes.push({ prefix, file });
-      for (const line of body.split("\n")) {
-        const m = /^([^:]+):/.exec(line);
-        if (m) titles.set(prefix + m[1].trim(), { kind: "multids", file, key: m[1].trim() });
+  for (const dir of pluginDirs) {
+    for (const file of walk(dir, [])) {
+      if (file.endsWith(".tid")) {
+        const { head } = splitTid(fs.readFileSync(file, "utf8"));
+        const f = parseFields(head);
+        if (f.title) add(f.title, { kind: "tid", file, dir });
+      } else if (file.endsWith(".multids")) {
+        const { head, body } = splitTid(fs.readFileSync(file, "utf8"));
+        const prefix = parseFields(head).title || "";
+        if (prefix) prefixes.push({ prefix, file, dir });
+        for (const line of body.split("\n")) {
+          const m = /^([^:]+):/.exec(line);
+          if (m) add(prefix + m[1].trim(), { kind: "multids", file, dir, key: m[1].trim() });
+        }
       }
     }
   }
   return { titles, prefixes };
+}
+
+// Whether a saved tiddler holds exactly what a shipped source holds (an HMR echo).
+function sameAsSource(hit, text) {
+  const value = text.replace(/\n+$/, "");
+  if (hit.kind === "tid") {
+    return splitTid(fs.readFileSync(hit.file, "utf8")).body.replace(/\n+$/, "") === value;
+  }
+  return norm(fs.readFileSync(hit.file, "utf8")).split("\n").includes(`${hit.key}: ${value}`);
 }
 
 // Titles of every tiddler file under dir (.tid, or a .meta sidecar).
@@ -151,12 +170,13 @@ function serialise(fields, text) {
   return lines.join("\n") + "\n\n" + text.replace(/\n+$/, "") + "\n";
 }
 
-// The title of the plugin a source folder holds (its plugin.info), or "".
-function pluginTitleOf(dir) {
+// The plugin a source folder holds (its plugin.info): { dir, title, theme }, title "" if none.
+function pluginOf(dir) {
   try {
-    return JSON.parse(fs.readFileSync(path.join(dir, "plugin.info"), "utf8")).title || "";
+    const info = JSON.parse(fs.readFileSync(path.join(dir, "plugin.info"), "utf8"));
+    return { dir, title: info.title || "", theme: info["plugin-type"] === "theme" };
   } catch {
-    return "";
+    return { dir, title: "", theme: false };
   }
 }
 
@@ -195,23 +215,53 @@ function create(projectDir, config, log) {
     return "";
   }
 
+  // The plugins of the source folders, and the theme the dev wiki shows: $:/theme as saved
+  // in the wiki, else the theme of the "default" folder. Only the active theme's shadows
+  // exist in the browser, so with several themes an edit belongs to the active one.
+  function context(dirs) {
+    const plugins = dirs.map(pluginOf).filter((x) => x.title);
+    const themes = plugins.filter((x) => x.theme);
+    let active = null;
+    if (themes.length > 1) {
+      const chosen = wikiText("$:/theme");
+      const byDefault = path.resolve(projectDir, cfg.default || "");
+      active = themes.find((x) => x.title === chosen) || themes.find((x) => x.dir === byDefault) || null;
+    }
+    // A folder is loaded unless it is a theme other than the active one.
+    const loaded = (dir) => {
+      const p = plugins.find((x) => x.dir === dir);
+      return !active || !p || !p.theme || p.dir === active.dir;
+    };
+    return { plugins, active, loaded };
+  }
+
   // Folder that receives a NEW tiddler.
-  function targetDir(title, dirs) {
-    const plugins = dirs.map((dir) => ({ dir, title: pluginTitleOf(dir) })).filter((x) => x.title);
-    const byPrefix = plugins
+  function targetDir(title, dirs, ctx) {
+    const byPrefix = ctx.plugins
       .filter((x) => title.startsWith(x.title + "/"))
       .sort((a, b) => b.title.length - a.title.length)[0];
     if (byPrefix) return byPrefix.dir;
-    if (plugins.length > 1) {
-      const active = plugins.find((x) => x.title === wikiText("$:/theme"));
+    if (ctx.active) return ctx.active.dir;
+    if (ctx.plugins.length > 1) {
+      const active = ctx.plugins.find((x) => x.title === wikiText("$:/theme"));
       if (active) return active.dir;
     }
     return path.resolve(projectDir, cfg.default || dirs[0]);
   }
 
-  // Folder (among dirs) that holds a given source file.
-  const dirOf = (file, dirs) =>
-    dirs.find((d) => path.resolve(file).toLowerCase().startsWith(d.toLowerCase() + path.sep)) || dirs[0];
+  // Among the sources that ship a title, the one an edit goes to: the plugin whose own
+  // prefix the title has (even an inactive theme: its titles are its own), else the
+  // active theme, else another loaded plugin.
+  // A title shipped only by inactive themes (a Vanilla setting Folio overrides, edited
+  // while Kern is active) counts as new: it goes to the active theme.
+  function pickHit(hits, title, ctx) {
+    const shown = hits.filter((h) => ctx.loaded(h.dir));
+    const own = hits.find((h) => {
+      const p = ctx.plugins.find((x) => x.dir === h.dir);
+      return p && title.startsWith(p.title + "/");
+    });
+    return own || (ctx.active && shown.find((h) => h.dir === ctx.active.dir)) || shown[0] || null;
+  }
 
   function uniquePath(dir, name, ext) {
     fs.mkdirSync(dir, { recursive: true });
@@ -220,7 +270,7 @@ function create(projectDir, config, log) {
     return p;
   }
 
-  function createNew(saved, index, pluginDir) {
+  function createNew(saved, index, pluginDir, ctx) {
     const { title } = saved.fields;
     if (saved.binary) {
       const dest = uniquePath(path.join(pluginDir, "images"), path.basename(saved.binary.base), "");
@@ -229,9 +279,10 @@ function create(projectDir, config, log) {
       return path.relative(projectDir, dest);
     }
     const value = saved.text.replace(/\n+$/, "");
+    // A .multids of the receiving plugin first, else of another loaded plugin.
     const owner = index.prefixes
-      .filter((x) => title.startsWith(x.prefix))
-      .sort((a, b) => b.prefix.length - a.prefix.length)[0];
+      .filter((x) => title.startsWith(x.prefix) && ctx.loaded(x.dir))
+      .sort((a, b) => (b.dir === pluginDir) - (a.dir === pluginDir) || b.prefix.length - a.prefix.length)[0];
     if (owner && !value.includes("\n")) {
       const key = title.slice(owner.prefix.length);
       const lines = norm(fs.readFileSync(owner.file, "utf8")).split("\n");
@@ -250,17 +301,20 @@ function create(projectDir, config, log) {
 
   function apply(saved, index, dirs) {
     const { title } = saved.fields;
-    if (saved.binary) return index.titles.has(title) ? "same" : createNew(saved, index, targetDir(title, dirs));
-    const hit = index.titles.get(title);
+    const ctx = context(dirs);
+    const hits = index.titles.get(title) || [];
+    if (saved.binary) return hits.length ? "same" : createNew(saved, index, targetDir(title, dirs, ctx), ctx);
+    // An HMR echo of any source, an inactive theme's included: nothing to write.
+    if (hits.some((h) => sameAsSource(h, saved.text))) return "same";
+    const hit = pickHit(hits, title, ctx);
     if (!hit) {
-      const owned = index.prefixes.some((x) => title.startsWith(x.prefix));
+      const owned = index.prefixes.some((x) => title.startsWith(x.prefix) && ctx.loaded(x.dir));
       if (cfg.createNew === false && !owned) return null; // unknown title: stays in the wiki
-      return createNew(saved, index, targetDir(title, dirs));
+      return createNew(saved, index, targetDir(title, dirs, ctx), ctx);
     }
-    const pluginDir = dirOf(hit.file, dirs);
+    const pluginDir = hit.dir;
     if (hit.kind === "tid") {
-      const { head, body } = splitTid(fs.readFileSync(hit.file, "utf8"));
-      if (body.replace(/\n+$/, "") === saved.text.replace(/\n+$/, "")) return "same";
+      const { head } = splitTid(fs.readFileSync(hit.file, "utf8"));
       const lines = head.split("\n");
       const modified = saved.fields.modified;
       if (modified) {

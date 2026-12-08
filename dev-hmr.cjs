@@ -27,6 +27,22 @@
 // The dev wiki's own files (wiki/tiddlers) are not sent: they are already the
 // truth on disk, and a PUT would make the server rewrite them in its own format.
 //
+// ── Themes: the whole plugin, not its tiddlers ────────────────────────
+// A real tiddler overrides a shadow whatever plugin ships it, so the overrides of
+// a theme leak into the others: its Vanilla settings, its stylesheets, still apply
+// after switching to another theme in the same tab or server session (seen
+// 2026-12-08 in TW-Themes). A theme has no JS module, so the core can swap it live:
+// on a change under the sources of a theme, the whole plugin tiddler is rebuilt
+// from its folder and pushed ({ type: "plugin" }); the browser replaces it and has
+// the theme manager register the themes again ($tw.themeManager.switchPlugins(),
+// what the core does when $:/theme changes). Its shadows change in place, and only
+// while it is the active theme. The server gets the plugin tiddler too (memory
+// only: the wiki's $:/config/SyncFilter must exclude [plugin-type[theme]]).
+// The push also names the titles the browser may release: real tiddlers identical
+// to their new shadow (a browser edit folded back by writeback.cjs, an override
+// left by an older push) are deleted, so the shadow takes over again; the dev
+// wiki's own files are never released.
+//
 // ── What can be hot-swapped, and what can't ───────────────────────────
 // Anything that is *content* can be pushed live, whatever the file extension:
 //   • .tid / .multids                         → parsed from their own header/body
@@ -56,6 +72,20 @@ const WATCH_DIRS = [
     : require("./watch-dirs.cjs").sourceDirs(process.cwd())),
   path.resolve("wiki/tiddlers"),
 ];
+// Sources of a theme (plugin.info with "plugin-type": "theme"): pushed as a whole
+// plugin, see "Themes" above. Each entry: { root, info } (root ends with a separator).
+const THEME_ROOTS = WATCH_DIRS.filter((dir) => !dir.toLowerCase().startsWith(path.resolve("wiki/tiddlers").toLowerCase()))
+  .map((dir) => {
+    try {
+      const info = JSON.parse(fs.readFileSync(path.join(dir, "plugin.info"), "utf8"));
+      return info["plugin-type"] === "theme" ? { root: path.resolve(dir).toLowerCase() + path.sep, dir: path.resolve(dir) } : null;
+    } catch (err) {
+      return null;
+    }
+  })
+  .filter(Boolean);
+const themeOf = (abs) => THEME_ROOTS.find((t) => abs.toLowerCase().startsWith(t.root)) || null;
+
 // Transient/generated wiki tiddlers (see .gitignore): excluded from
 // $:/config/SyncFilter so they shouldn't normally reappear on disk, but skip
 // them defensively — they carry no content worth pushing.
@@ -268,6 +298,50 @@ function assetTiddler(absBase) {
   return fields.title ? [fields] : [];
 }
 
+// ── whole theme plugin ────────────────────────────────────────────────
+// The plugin tiddler TiddlyWiki would load from the folder: plugin.info fields, and
+// every file of the folder as a tiddler of its `tiddlers` (same parsing as a push).
+function filesUnder(dir) {
+  const out = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (entry.name.startsWith(".")) continue;
+    const abs = path.join(dir, entry.name);
+    if (entry.isDirectory()) out.push(...filesUnder(abs));
+    else if (entry.isFile()) out.push(abs);
+  }
+  return out;
+}
+function buildPlugin(dir) {
+  const info = JSON.parse(fs.readFileSync(path.join(dir, "plugin.info"), "utf8"));
+  const tiddlers = {};
+  for (const abs of filesUnder(dir)) {
+    const ext = path.extname(abs).slice(1).toLowerCase();
+    if (path.basename(abs) === "plugin.info" || ext === "meta") continue;
+    const raw = ext === "tid" || ext === "multids" ? fs.readFileSync(abs, "utf8") : null;
+    const parsed = ext === "tid" ? parseTid(raw) : ext === "multids" ? parseMultids(raw) : assetTiddler(abs);
+    for (const t of parsed) tiddlers[t.title] = t;
+  }
+  return Object.assign({}, info, { text: JSON.stringify({ tiddlers }) });
+}
+// Titles of the dev wiki's own files: never released (deleted) in the browser.
+function wikiTitles() {
+  const titles = new Set();
+  const root = path.resolve("wiki/tiddlers");
+  if (!fs.existsSync(root)) return titles;
+  for (const abs of filesUnder(root)) {
+    const ext = path.extname(abs).slice(1).toLowerCase();
+    if (ext !== "tid" && ext !== "meta") continue;
+    try {
+      const head = fs.readFileSync(abs, "utf8").replace(/\r\n/g, "\n").split("\n\n")[0];
+      const title = parseFields(head).title;
+      if (title) titles.add(title);
+    } catch (err) {
+      // unreadable: not released either way
+    }
+  }
+  return titles;
+}
+
 // ── readiness probe: module reboot → reload once TW is back up ─────────
 function probe() {
   return new Promise((resolve) => {
@@ -412,6 +486,7 @@ function flush() {
   const tiddlers = [];
   const forServer = []; // plugin-source tiddlers only (see syncServer)
   const assets = new Set(); // resolved asset paths to (re)build, deduped
+  const themes = new Set(); // theme folders to push as a whole plugin
   const add = (abs, parsed) => {
     tiddlers.push(...parsed);
     if (!isWikiFile(abs)) forServer.push(...parsed);
@@ -428,6 +503,11 @@ function flush() {
     }
     if (REBOOT_EXTS.has(ext)) {
       needsReboot = true;
+      continue;
+    }
+    const theme = themeOf(abs);
+    if (theme) {
+      themes.add(theme.dir);
       continue;
     }
     if (ext === "tid" || ext === "multids") {
@@ -463,6 +543,22 @@ function flush() {
     );
   }
   if (forServer.length) syncServer(forServer);
+  if (themes.size) {
+    const own = wikiTitles();
+    for (const dir of themes) {
+      let plugin;
+      try {
+        plugin = buildPlugin(dir);
+      } catch (err) {
+        process.stderr.write(`[hmr] theme not rebuilt for ${dir}: ${err.message}\n`);
+        continue;
+      }
+      const release = Object.keys(JSON.parse(plugin.text).tiddlers).filter((t) => !own.has(t));
+      broadcast({ type: "plugin", tiddler: plugin, release });
+      process.stdout.write(`[hmr] pushed theme ${plugin.title}\n`);
+      syncServer([plugin]);
+    }
+  }
 }
 
 process.stdout.write(`[hmr] watching ${WATCH_DIRS.join(", ")}\n`);

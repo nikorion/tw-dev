@@ -935,6 +935,7 @@
 <li><strong>Plugin path</strong> (<code>plugin-path.cjs</code>): for each <code>nikorion/&lt;name&gt;</code> of <code>wiki/tiddlywiki.info</code>, links <code>.state/&lt;project&gt;/plugins/nikorion/&lt;name&gt;</code> to the project's own <code>src/&lt;name&gt;/</code>, else to a sibling clone <code>../&lt;repo&gt;/src/&lt;name&gt;/</code> (<code>plugins.json</code> maps names to repositories), else to a read-only shallow clone cached in <code>.state/repos/</code>. Directory junctions on Windows (no admin rights), symlinks elsewhere; removed one by one, never recursively, so a cleanup can never reach the sources. This folder comes first in the <code>TIDDLYWIKI_PLUGIN_PATH</code> given to TiddlyWiki; an existing value still applies after it.</li>
 <li><strong>Watched sources</strong>: derived, no configuration. Every <code>src/&lt;name&gt;/</code> holding a <code>plugin.info</code>, plus every plugin of <code>wiki/tiddlywiki.info</code> that resolves through <code>TIDDLYWIKI_PLUGIN_PATH</code> (the sibling plugins the wiki loads). Extra folders: <code>"twDev": { "watch": ["../Other/src/x"] }</code> in <code>package.json</code>.</li>
 <li><strong>Content HMR</strong> (<code>dev-hmr.cjs</code>): a changed <code>.tid</code>, <code>.multids</code> or asset (<code>.css</code>, <code>.svg</code>, image…) in the watched sources or in <code>wiki/tiddlers/</code> is pushed over SSE to the browser, which overrides the shadow tiddler in memory, with no reload. A plugin-source tiddler is also sent to the TiddlyWiki server (which never re-reads the disk), so a tab opened or reloaded later shows the current version too, even if no tab was open at the time of the change.</li>
+<li><strong>Themes, pushed whole</strong>: a change under the sources of a theme (<code>"plugin-type": "theme"</code>) rebuilds the whole plugin tiddler from its folder and pushes it; the browser replaces it and has the theme manager register the themes again, so the theme's shadows change in place, only while it is the active theme. Pushed tiddler by tiddler, a theme's overrides (its Vanilla settings, its stylesheets) leaked into the other themes after a theme switch. The push also releases real tiddlers identical to their new shadow (an edit folded back by the write-back, an older override), never the wiki's own files. The dev wiki's <code>$:/config/SyncFilter</code> must exclude <code>-[plugin-type[theme]]</code>, so that the pushed plugin stays in memory.</li>
 <li><strong>Reboot</strong> (nodemon): a changed <code>.js</code> module or <code>plugin.info</code> restarts TiddlyWiki, then the browser reloads.</li>
 <li><strong>Browser half</strong>: <code>plugin/</code> is copied to <code>.state/&lt;project&gt;/plugin/</code> with the SSE port tiddler, and loaded for the session only with <code>tiddlywiki ++&lt;folder&gt;</code>. It is never written to the wiki's <code>tiddlers/</code> and never part of <code>tiddlywiki wiki --build</code>.</li>
 </ul>
@@ -946,7 +947,7 @@
 <li><strong>One-shot</strong>: <code>node ../tw-dev/prefs-sync.cjs</code> makes all wikis agree on the most recently modified version of each preference; <code>--check</code> only reports.</li>
 </ul>
 <h2 id="write-back-to-the-plugin-sources">Write-back to the plugin sources<a class="ancre" href="#write-back-to-the-plugin-sources"><span class="visuellement-cache">Link to section « Write-back to the plugin sources »</span><span aria-hidden="true">#</span></a></h2>
-<p>A project can opt in with <code>"twDev": { "writeBack": "src/&lt;name&gt;" }</code> in its <code>package.json</code>, meaning: in that dev wiki, whatever is created or edited from the web interface is part of the plugin. <code>writeback.cjs</code> copies each tiddler the browser saves under <code>wiki/tiddlers/</code> into the plugin folder (updates the file that ships that title; a new title goes to <code>styles/</code>, <code>images/</code>, <code>overrides/</code> or a <code>.multids</code> that owns its prefix), then removes the saved file. Drafts, session state and the wiki's own files that existed at start are left alone. The wiki's <code>$:/config/SyncFilter</code> must let those titles through.</p>
+<p>A project can opt in with <code>"twDev": { "writeBack": "src/&lt;name&gt;" }</code> in its <code>package.json</code>, meaning: in that dev wiki, whatever is created or edited from the web interface is part of the plugin. <code>writeback.cjs</code> copies each tiddler the browser saves under <code>wiki/tiddlers/</code> into the plugin folder (updates the file that ships that title; a new title goes to a <code>.multids</code> that owns its prefix, else to a folder by kind: <code>overrides/</code> for a title someone else ships, <code>images/</code>, <code>styles/</code>, <code>palettes/</code>, <code>procedures/</code>, <code>ui/</code>, <code>config/</code>, <code>content/</code>; the table is at the top of <code>writeback.cjs</code>), then removes the saved file. Drafts, session state and the wiki's own files that existed at start are left alone. The wiki's <code>$:/config/SyncFilter</code> must let those titles through.</p>
 <p>A project with several plugins (TW-Themes: one theme per <code>src/&lt;name&gt;/</code>) uses the object form:</p>
 <div class="code" role="group" aria-labelledby="code-1-l">
 <div class="code-tete"><span class="code-gauche" id="code-1-l"><span class="code-langue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"></path></svg>JSON</span></span><button type="button" class="copier" id="code-1-b" data-copier="" hidden aria-labelledby="code-1-b code-1-l"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h10a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V11a2 2 0 0 1 2-2zM5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg><span class="copier-texte">Copy</span></button></div>
@@ -978,7 +979,7 @@
 </div>
 <footer class="pied">
 <div class="grille">
-<p>Page generated from <code>README.md</code> · <time datetime="2026-12-03">December 3, 2026</time> · <a href="#contenu">Back to top</a></p>
+<p>Page generated from <code>README.md</code> · <time datetime="2026-12-08">December 8, 2026</time> · <a href="#contenu">Back to top</a></p>
 <ul class="normes" aria-label="Standards and conventions followed"><li class="norme" tabindex="0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5a1.8 1.8 0 1 0 0-.01M5 8.5l7 1.5 7-1.5M12 10v4.5M9 20l3-5.5 3 5.5"></path></svg><span class="norme-libelle">WCAG 2.2 AA: no violation detected by axe-core (automated check, not exhaustive)</span></li><li class="norme" tabindex="0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 5l-4 14"></path></svg><span class="norme-libelle">Valid HTML: html-validate, recommended rules, 0 errors</span></li><li class="norme" tabindex="0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8.8a15 15 0 0 1 4-2.6M22 8.8a15 15 0 0 0-8-3.7M5 12.9a10 10 0 0 1 3.5-2M19 12.9a10 10 0 0 0-3.5-2M8.5 16.4a5 5 0 0 1 7 0M12 20h.01M3 3l18 18"></path></svg><span class="norme-libelle">Offline, no trackers: system fonts, no external script or stylesheet</span></li><li class="norme" tabindex="0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zM6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"></path></svg><span class="norme-libelle">Full keyboard support: skip link, contents (Alt+S, arrows), every control reachable</span></li><li class="norme" tabindex="0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM10 9v6M14 9v6"></path></svg><span class="norme-libelle">Reduced motion honoured: animations off when the system asks for it</span></li></ul>
 </div>
 </footer>
@@ -986,6 +987,9 @@
 <script type="module" data-copie-ok="Code copied to clipboard" data-copie-echec="Copy failed: the code is selected, press Ctrl+C" data-sommaire="Contents">
 // Amélioration progressive : la page reste complète sans JavaScript.
 const reglages = document.querySelector('script[data-copie-ok]').dataset;
+// Textes d'interface dans la langue d'un élément : sur une page qui fusionne plusieurs langues, chaque
+// bloc .lang-page porte les siens ; sinon, ceux de la page (attributs data- du <script>).
+const textes = (el) => el.closest('.lang-page')?.dataset ?? reglages;
 const annonce = document.getElementById('annonce');
 const dire = (texte) => { annonce.textContent = ''; requestAnimationFrame(() => { annonce.textContent = texte; }); };
 
@@ -1001,10 +1005,10 @@ for (const bouton of document.querySelectorAll('[data-copier]')) {
       await navigator.clipboard.writeText(code.innerText.replace(/\n$/, ''));
       bouton.dataset.etat = 'ok';
       texte.textContent = '✓';
-      dire(reglages.copieOk);
+      dire(textes(bouton).copieOk);
     } catch {
       getSelection().selectAllChildren(code);
-      dire(reglages.copieEchec);
+      dire(textes(bouton).copieEchec);
     }
     setTimeout(() => { texte.textContent = libelle; delete bouton.dataset.etat; }, 1800);
   });
@@ -1012,9 +1016,12 @@ for (const bouton of document.querySelectorAll('[data-copier]')) {
 
 // Sommaire : panneau superposé repliable (en dessous de 85rem ; au-dessus, posé dans la marge
 // gauche en continu par le CSS seul, ce bloc ne fait alors plus qu'ouvrir/fermer un attribut inerte).
-const sommaire = document.querySelector('.sommaire');
-if (sommaire) {
-  sommaire.id ||= 'sommaire-panneau';
+// Page qui fusionne plusieurs langues : un sommaire par bloc de langue, donc un bouton par bloc, posé
+// en tête du bloc (masqué avec lui) ; les raccourcis clavier n'agissent que sur la langue affichée.
+for (const sommaire of document.querySelectorAll('.sommaire')) {
+  const bloc = sommaire.closest('.lang-page');
+  const affiche = () => !bloc?.hidden;
+  sommaire.id ||= bloc ? `${bloc.dataset.lang}-sommaire-panneau` : 'sommaire-panneau';
   document.documentElement.dataset.sommaireJs = '';
 
   const bouton = document.createElement('button');
@@ -1025,11 +1032,13 @@ if (sommaire) {
   bouton.setAttribute('aria-keyshortcuts', 'Alt+S');
   // Sur Mac, la touche Alt s'appelle Option (⌥).
   const touches = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌥ S' : 'Alt+S';
-  bouton.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h11"/></svg><span>${reglages.sommaire}</span><kbd aria-hidden="true">${touches}</kbd>`;
+  bouton.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h11"/></svg><span>${textes(sommaire).sommaire}</span><kbd aria-hidden="true">${touches}</kbd>`;
   sommaire.querySelector('h2')?.insertAdjacentHTML('beforeend', ` <kbd aria-hidden="true">${touches}</kbd>`);
-  // Après le lien d'évitement, qui doit rester le premier élément atteint par Tab.
+  // Après le lien d'évitement, qui doit rester le premier élément atteint par Tab (page fusionnée : en
+  // tête du bloc de langue, qui suit ce lien).
   const evitement = document.querySelector('.evitement');
-  if (evitement) evitement.after(bouton);
+  if (bloc) bloc.prepend(bouton);
+  else if (evitement) evitement.after(bouton);
   else document.body.prepend(bouton);
 
   const rideau = document.createElement('div');
@@ -1073,7 +1082,7 @@ if (sommaire) {
     if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
     const k = e.key?.toLowerCase();
     if (k !== 's' && !(e.code === 'KeyS' && !/^[a-z]$/.test(k ?? ''))) return;
-    if (e.target.closest?.('input, textarea, select, [contenteditable]')) return;
+    if (e.target.closest?.('input, textarea, select, [contenteditable]') || !affiche()) return;
     e.preventDefault();
     if (bouton.getClientRects().length > 0) {
       if (sommaire.hasAttribute('data-ouvert')) fermer();
@@ -1168,14 +1177,23 @@ if (liens.size && 'IntersectionObserver' in window) {
     if (groupe && !groupe.open) groupe.open = true;
     if (sommaire.scrollHeight > sommaire.clientHeight) lien.scrollIntoView({ block: 'nearest' });
   };
+  // Page fusionnée : seuls comptent les titres de la langue affichée ; changer de langue recalcule
+  // aussitôt la section en cours (sinon le sommaire de la nouvelle langue n'en marque aucune avant
+  // le prochain défilement).
+  const recalculer = () => {
+    const affiches = titres.filter((h) => !h.closest('.lang-page[hidden]'));
+    const premier = affiches.find((h) => visibles.has(h));
+    if (premier) return activer(premier.id);
+    const dessus = affiches.filter((h) => h.getBoundingClientRect().top < 0).at(-1);
+    activer(dessus?.id ?? affiches[0]?.id);
+  };
   const observateur = new IntersectionObserver((entrees) => {
     for (const e of entrees) e.isIntersecting ? visibles.add(e.target) : visibles.delete(e.target);
-    const premier = titres.find((h) => visibles.has(h));
-    if (premier) return activer(premier.id);
-    const dessus = titres.filter((h) => h.getBoundingClientRect().top < 0).at(-1);
-    activer(dessus?.id ?? titres[0]?.id);
+    recalculer();
   }, { rootMargin: '0px 0px -65% 0px' });
   titres.forEach((h) => observateur.observe(h));
+  const bascule = new MutationObserver(recalculer);
+  for (const bloc of document.querySelectorAll('.lang-page')) bascule.observe(bloc, { attributeFilter: ['hidden'] });
 }
 
 // Infobulles des normes (pied de page) : Échap les masque (WCAG 1.4.13, « dismissible »), jusqu'au

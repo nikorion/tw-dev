@@ -178,7 +178,8 @@ function serialise(fields, text) {
   const keys = Object.keys(fields).filter((k) => !skip.has(k) && k !== "title");
   const lines = keys.map((k) => `${k}: ${fields[k]}`);
   lines.push(`title: ${fields.title}`);
-  return lines.join("\n") + "\n\n" + text.replace(/\n+$/, "") + "\n";
+  // No final newline: TiddlyWiki keeps it in the text ("codemirror-6\n" is not a valid editor name).
+  return lines.join("\n") + "\n\n" + text.replace(/\n+$/, "");
 }
 
 // The plugin a source folder holds (its plugin.info): { dir, title, theme }, title "" if none.
@@ -399,7 +400,7 @@ function create(projectDir, config, log) {
         if (i >= 0) lines[i] = "modified: " + modified;
         else lines.push("modified: " + modified);
       }
-      fs.writeFileSync(hit.file, lines.join("\n") + "\n\n" + saved.text.replace(/\n+$/, "") + "\n");
+      fs.writeFileSync(hit.file, lines.join("\n") + "\n\n" + saved.text.replace(/\n+$/, ""));
       return path.relative(projectDir, hit.file);
     }
     // a line of a .multids file

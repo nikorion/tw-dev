@@ -134,7 +134,57 @@ const TYPE_BY_EXT = {
 // ── SSE server ────────────────────────────────────────────────────────
 const clients = new Set();
 
+// The dev wiki's own page, the only origin allowed to ask for a deletion (POST /delete).
+const WIKI_ORIGINS = new Set([`http://localhost:${TW_PORT}`, `http://127.0.0.1:${TW_PORT}`]);
+const LOOPBACK = new Set(["127.0.0.1", "::1", "::ffff:127.0.0.1"]);
+
+// What git can give back of a source file: "clean" (committed, unchanged), "modified" (the
+// uncommitted changes would be lost), "untracked" (never committed: lost for good), "" if unknown.
+function gitState(rel) {
+  try {
+    const out = require("child_process")
+      .execFileSync("git", ["status", "--porcelain", "--", rel], { cwd: process.cwd(), encoding: "utf8" })
+      .trim();
+    return out === "" ? "clean" : out.startsWith("??") ? "untracked" : "modified";
+  } catch (err) {
+    return "";
+  }
+}
+
 const sse = http.createServer((req, res) => {
+  // A tiddler deleted in the browser of a write-back wiki (hook of plugin/hmr.js): its source is
+  // deleted too (writeback.cjs, onDelete), then the source watcher pushes the plugin without it.
+  // With ?dry=1, only says which source would go and what git could give back: the browser shows
+  // it in its confirmation before deleting. Answer: JSON { file, key, git } or { file: "" }.
+  // The port listens on every interface: only the dev wiki's page on this machine may ask. Body in
+  // text/plain, a "simple" request: no CORS preflight.
+  if (req.method === "POST" && req.url.split("?")[0] === "/delete") {
+    const origin = req.headers.origin || "";
+    if (!writeBack || !LOOPBACK.has(req.socket.remoteAddress) || !WIKI_ORIGINS.has(origin)) {
+      res.writeHead(403);
+      res.end();
+      return;
+    }
+    let body = "";
+    req.setEncoding("utf8");
+    req.on("data", (chunk) => {
+      body += chunk;
+      if (body.length > 65536) req.destroy();
+    });
+    req.on("end", () => {
+      const dry = /[?&]dry=1\b/.test(req.url);
+      let target = null;
+      try {
+        target = writeBack.onDelete(body, dry);
+      } catch (err) {
+        process.stderr.write(`[writeback] delete of ${body} failed: ${err.message}\n`);
+      }
+      const answer = target ? { file: target.file, key: target.key, git: dry ? gitState(target.file) : "" } : { file: "" };
+      res.writeHead(200, { "Access-Control-Allow-Origin": origin, "Content-Type": "application/json" });
+      res.end(JSON.stringify(answer));
+    });
+    return;
+  }
   if (req.url.split("?")[0] !== "/hmr") {
     res.writeHead(404);
     res.end();
@@ -149,7 +199,8 @@ const sse = http.createServer((req, res) => {
   res.write("retry: 1000\n\n");
   // First message on every connection: which dev wiki this stream belongs to (its TW port),
   // so a browser tab of another wiki that wandered onto this SSE port can ignore it.
-  res.write("data: " + JSON.stringify({ type: "hello", port: TW_PORT }) + "\n\n");
+  // writeBack: deletions delete their source (the browser then confirms them itself).
+  res.write("data: " + JSON.stringify({ type: "hello", port: TW_PORT, writeBack: !!writeBack }) + "\n\n");
   clients.add(res);
   req.on("close", () => clients.delete(res));
 });

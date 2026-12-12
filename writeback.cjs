@@ -42,6 +42,9 @@
 //     The server cannot see the shadow tiddlers of the browser: "someone else ships" is
 //     read from disk (TiddlyWiki's core and Vanilla, the plugin files of wiki/tiddlers/).
 //
+// A tiddler deleted in the browser deletes its source too (onDelete, called by dev-hmr.cjs on
+// POST /delete, sent by the th-deleting-tiddler hook of plugin/hmr.js).
+//
 // Never taken: drafts, session/state tiddlers (see TRANSIENT) and the tiddlers that were
 // already files of wiki/tiddlers/ when the server started — the wiki's own content
 // (Playground, titles, settings of the dev wiki…), whose edits stay in the wiki.
@@ -448,6 +451,53 @@ function create(projectDir, config, log) {
       for (const f of saved.files) fs.rmSync(f, { force: true });
       if (target !== "same") log(`[writeback] ${title} → ${target}`);
       return true;
+    },
+
+    // A tiddler deleted in the browser (dev-hmr.cjs, POST /delete, sent by the th-deleting-tiddler
+    // hook of plugin/hmr.js): its source is deleted too, as an edit is written back. Without this,
+    // a tiddler the write-back had folded into the plugin came back as a shadow (seen 2026-12-12 in
+    // TW-Themes: a test tiddler deleted in the UI stayed in src/<theme>/content/). The browser never
+    // tells the server: deleting a tiddler that is only a shadow changes nothing in its store.
+    // The source is the one an edit of that title would go to (pickHit): a .tid file, a line of a
+    // .multids, or a file with a .meta sidecar (never a JS module). Not for the wiki's own content,
+    // drafts, states or the kept titles.
+    // Returns { file (relative), key (the .multids line) or "", files (absolute, to remove) }, or
+    // null; with dry, only says what it would do (the confirmation of plugin/hmr.js shows it).
+    onDelete(title, dry) {
+      if (typeof title !== "string" || !title) return null;
+      if (TRANSIENT.some((r) => r.test(title)) || owned.has(title) || keep.has(title)) return null;
+      const dirs = sourceDirs();
+      const ctx = context(dirs);
+      const hit = pickHit(buildIndex(dirs).titles.get(title) || [], title, ctx);
+      let target = null;
+      if (hit) {
+        target = { file: hit.file, key: hit.kind === "multids" ? hit.key : "", files: hit.kind === "tid" ? [hit.file] : [] };
+      } else {
+        for (const dir of dirs.filter(ctx.loaded)) {
+          const meta = walk(dir, []).find(
+            (f) => f.endsWith(".meta") && parseFields(splitTid(fs.readFileSync(f, "utf8")).head).title === title
+          );
+          if (!meta) continue;
+          const base = meta.slice(0, -5);
+          if (!base.endsWith(".js")) target = { file: base, key: "", files: [base, meta] };
+          break;
+        }
+      }
+      if (!target) return null;
+      const rel = path.relative(projectDir, target.file);
+      if (dry) return { file: rel, key: target.key };
+      if (target.key) {
+        const lines = norm(fs.readFileSync(target.file, "utf8")).split("\n");
+        const i = lines.findIndex((l) => l.startsWith(target.key + ":"));
+        if (i < 0) return null;
+        lines.splice(i, 1);
+        fs.writeFileSync(target.file, lines.join("\n"));
+        log(`[writeback] ${title} deleted → line "${target.key}" removed from ${rel}`);
+      } else {
+        for (const f of target.files) fs.rmSync(f, { force: true });
+        log(`[writeback] ${title} deleted → ${rel} removed`);
+      }
+      return { file: rel, key: target.key };
     },
   };
 }

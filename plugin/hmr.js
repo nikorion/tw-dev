@@ -90,9 +90,8 @@ exports.startup = function () {
   var TEXT = {
     fr: {
       ask: "Supprimer le tiddler « $1 » ?",
-      why: "Pendant pnpm dev, ce wiki renvoie vos modifications dans les sources du thème : supprimer ce tiddler supprime aussi sa source, sinon il reviendrait.",
-      file: "Fichier supprimé : $1",
-      line: "Ligne « $2 » retirée de : $1",
+      file: "Pendant pnpm dev, ce wiki renvoie les modifications directement dans les sources du thème actif (s’il fait partie de ceux que le wiki peut modifier) donc, pour que la suppression soit effective, la source de « $1 » : $2 va aussi être supprimée.",
+      line: "Pendant pnpm dev, ce wiki renvoie les modifications directement dans les sources du thème actif (s’il fait partie de ceux que le wiki peut modifier) donc, pour que la suppression soit effective, la source de « $1 » : la ligne « $3 » de $2 va aussi être supprimée.",
       clean: "Récupérable avec git : git restore $1",
       modified: "Ce fichier a des modifications non commitées : git restore ne rendrait que sa dernière version commitée.",
       untracked: "Ce fichier n’a jamais été commité : il sera perdu définitivement.",
@@ -100,16 +99,15 @@ exports.startup = function () {
     },
     en: {
       ask: "Delete the tiddler \"$1\"?",
-      why: "While pnpm dev runs, this wiki writes your edits back into the theme sources: deleting this tiddler deletes its source too, otherwise it would come back.",
-      file: "File deleted: $1",
-      line: "Line \"$2\" removed from: $1",
+      file: "While pnpm dev runs, this wiki writes edits straight back into the sources of the active theme (if it is one the wiki can modify), so for the deletion to take effect, the source of \"$1\": $2 will be deleted too.",
+      line: "While pnpm dev runs, this wiki writes edits straight back into the sources of the active theme (if it is one the wiki can modify), so for the deletion to take effect, the source of \"$1\": the line \"$3\" of $2 will be deleted too.",
       clean: "Can be recovered with git: git restore $1",
       modified: "This file has uncommitted changes: git restore would only give back its last committed version.",
       untracked: "This file was never committed: it will be lost for good.",
       unknown: "Unknown git state: check before confirming."
     }
   }[lang];
-  function say(s, a, b) { return s.replace("$1", a).replace("$2", b || ""); }
+  function say(s, a, b, c) { return s.split("$1").join(a).split("$2").join(b || "").split("$3").join(c || ""); }
   var Navigator = require("$:/core/modules/widgets/navigator.js").navigator;
   var coreDelete = Navigator.prototype.handleDeleteTiddlerEvent;
   Navigator.prototype.handleDeleteTiddlerEvent = function (event) {
@@ -120,8 +118,9 @@ exports.startup = function () {
       target = tiddler && tiddler.fields["draft.of"] ? tiddler.fields["draft.of"] : title;
     askDelete(target, true).then(function (answer) {
       if (!answer.file) return coreDelete.call(self, event);
-      var lines = [say(TEXT.ask, target), "", TEXT.why, "",
-        answer.key ? say(TEXT.line, answer.file, answer.key) : say(TEXT.file, answer.file),
+      // Wording of the user (2026-12-12): the question, why the source goes, what git can give back.
+      var lines = [say(TEXT.ask, target), "",
+        answer.key ? say(TEXT.line, target, answer.file, answer.key) : say(TEXT.file, target, answer.file), "",
         say(TEXT[answer.git] || TEXT.unknown, answer.file)];
       if (!window.confirm(lines.join("\n"))) return;
       coreDelete.call(self, $tw.utils.extend({}, event, {

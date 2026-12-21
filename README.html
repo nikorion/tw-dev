@@ -596,6 +596,16 @@
     max-inline-size: min(var(--mesure-large), calc(100vw - var(--marge) - max(var(--marge), 50vw - var(--mesure) / 2)));
     inline-size: fit-content;
   }
+  /* Même débordement pour un bloc placé dans une puce (demande utilisateur 2026-12-22 : un code de liste
+     restait à la largeur de la puce et se coupait). --retrait = retrait de la liste (1.4em par niveau),
+     retiré du plafond pour ne jamais dépasser la marge droite de la page. */
+  .prose li > :is(.tableau, .code) {
+    min-inline-size: 100%;
+    max-inline-size: calc(min(var(--mesure-large), 100vw - var(--marge) - max(var(--marge), 50vw - var(--mesure) / 2)) - var(--retrait, 1.4em));
+    inline-size: max-content;
+  }
+  .prose :is(ul, ol) :is(ul, ol) > li > :is(.tableau, .code) { --retrait: 2.8em; }
+  .prose :is(ul, ol) :is(ul, ol) :is(ul, ol) > li > :is(.tableau, .code) { --retrait: 4.2em; }
 
   /* Section « Sources » : une puce = un lien sur une seule ligne, quitte à dépasser la colonne de texte (même
      plafond que les tableaux). Texte de lien de 80 caractères au plus (convertir.mjs le signale) : assez large dès
@@ -918,7 +928,7 @@
     :root[data-onglets-js] .onglet-panneau[hidden] { display: block !important; }
     :root[data-onglets-js] .onglet-titre { display: flex !important; }
     .grille { grid-template-columns: 1fr !important; }
-    .prose > :is(.tableau, .code) { width: auto; max-width: 100%; inline-size: auto; }
+    .prose > :is(.tableau, .code), .prose li > :is(.tableau, .code) { width: auto; max-width: 100%; inline-size: auto; min-inline-size: 0; }
   .code pre { white-space: pre-wrap; color: #1a1a1a; }
     .prose a.externe::after, .prose a.externe.avec-fin::after { content: " (" attr(href) ")"; font-size: 0.8em; }
     .prose a.externe .mot-fin::after { content: none; }

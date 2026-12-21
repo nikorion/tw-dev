@@ -13,43 +13,46 @@
 @layer reset, base, mise-en-page, composants, code, utilitaires;
 
 /* ---------- Jetons de design ----------
-   Deux mesures sur --fond (#14151f) : WCAG 2 (ratio) et APCA (Lc, candidat pour WCAG 3).
-   Texte 11,6:1 / Lc 76 (doux, sans blanc pur, comme le chapô) ; titres Lc 97 ; chapô Lc 76 ;
-   liens, survol, code en ligne Lc 74 (suffisant pour 19 px en graisse 400) ;
-   atténué Lc 70 (sommaire, étiquettes) ; commentaires de code Lc 60. */
+   Seuils des thèmes de l'utilisateur (2026-12-19, guide documentation-numerique, mode sombre) :
+   7:1 pour tout texte, et en APCA (Lc, valeur absolue) sur chaque fond où la couleur se pose :
+   texte courant Lc 88 (au-dessus de la table d'APCA à 16 px en Noto Sans, graisse 400 ;
+   texte aligné sur le thème TiddlyWiki Flexoki-APCA le 2026-12-19) ; titres, liens, survol, code, accents Lc 75 ;
+   atténué Lc 60 (mesuré : 68) ; commentaires de code Lc 60 ; bordures Lc 15, bordure des
+   boutons 3:1 (WCAG 1.4.11). Teintes et chroma d'origine gardés, seule la clarté OKLCH monte. */
 :root {
   color-scheme: dark;
   --fond: #14151f;
   --fond-haut: #191a28;
   --surface: #1c1e2c;
   --surface-2: #242739;
-  --bordure: #30344a;
-  --bordure-douce: #262a3c;
+  --bordure: #555a72; /* Lc 15 sur fond, surface et surface-2 */
+  --bordure-douce: #52576b; /* Lc 15 sur fond et surface */
+  --bordure-controle: #6b7089; /* 3:1 sur fond, surface et surface-2 : contour des boutons (WCAG 1.4.11) */
 
-  --texte: #cacedc; /* même teinte que le chapô : moins d'éblouissement sur fond sombre */
+  --texte: #e1e5f3; /* Lc 88,5 au pire (surface), 12,5:1 ; sans blanc pur */
   --texte-fort: #eef0f8;
   --texte-attenue: #c0c4d3;
 
-  --violet: #bdaaff; /* >= 7:1 sur toutes les surfaces (surface-2 : 7,27), critère AAA 1.4.6 */
-  --cyan: #6fd3f2;
-  --rose: #ff9fcf;
+  --violet: #d5caff; /* titres, accents : Lc 75 et 7:1 sur toutes les surfaces et sur les encadrés */
+  --cyan: #7adefd;
+  --rose: #ffb8da;
   --ambre: #ffc778;
   --vert: #86e3b0;
-  --lien: #96d2ff;
-  --lien-survol: #ffb7cc; /* rose tiré vers le rouge */
+  --lien: #a2d7ff;
+  --lien-survol: #ffc0d2; /* rose tiré vers le rouge */
   --degrade: linear-gradient(100deg, var(--violet) 0%, var(--cyan) 52%, var(--rose) 100%);
 
   --code-fond: #10111a;
   --code-inline-fond: #252840;
-  --code-inline: #ffc48d;
+  --code-inline: #ffc794;
 
-  --police: "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, "Inter", "Noto Sans", Roboto, Ubuntu, sans-serif;
+  --police: "Noto Sans", "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", "Source Sans 3", "DejaVu Sans", system-ui, -apple-system, Roboto, Ubuntu, sans-serif;
   /* Palatino for every heading (2026-12-09, same stack as the TiddlyWiki theme Flexoki-APCA): Palatino Linotype (Windows),
      Palatino (macOS), then free clones of it found on Linux: Domitian, TeX Gyre Pagella, P052, URW Palladio L. */
   --police-titre: "Palatino Linotype", Palatino, Domitian, "TeX Gyre Pagella", P052, "URW Palladio L", "Book Antiqua", Georgia, serif;
   --police-code: "Cascadia Code", "JetBrains Mono", "Fira Code", ui-monospace, "SF Mono", Consolas, "Liberation Mono", monospace;
 
-  --mesure: 32.5em; /* en em : suit la taille du texte ; <= 80 caractères sur les lignes les plus denses (WCAG 1.4.8 AAA, mesuré) */
+  --mesure: 33.3em; /* en em : suit la taille du texte ; <= 80 caractères sur les lignes les plus denses (WCAG 1.4.8 AAA, mesuré) */
   --mesure-large: 54em; /* tableaux et blocs de code : plus large que le texte courant (ne s'applique qu'à eux, jamais au texte) */
   --sommaire-largeur: 18rem; /* même largeur masquable (panneau superposé) ou non (posé en marge) */
   --rayon: 0.75rem;
@@ -84,8 +87,9 @@
     background: var(--fond);
     color: var(--texte);
     font-family: var(--police);
-    font-size: 1.1875rem; /* 19 px à toute largeur, mobile compris (décision 2026-10-21, comme GOV.UK) */
-    line-height: 1.72;
+    font-size: 1rem; /* 16 px à toute largeur, mobile compris, en Noto Sans comme les thèmes TiddlyWiki (2026-12-21 ; 17 px avant) */
+    font-size-adjust: 0.536; /* hauteur des minuscules de Noto Sans : une police de repli parait aussi grande */
+    line-height: 1.6875; /* 27 px, comme les thèmes */
     font-kerning: normal;
     font-optical-sizing: auto;
     text-rendering: optimizeLegibility;
@@ -99,7 +103,7 @@
     outline-offset: 3px;
     border-radius: var(--rayon-petit);
   }
-  a { color: var(--lien); text-decoration-line: underline; text-decoration-thickness: 1px; text-underline-offset: 0.26em; text-decoration-color: rgb(150 210 255 / 0.3); }
+  a { color: var(--lien); text-decoration-line: underline; text-decoration-thickness: 1px; text-underline-offset: 0.26em; text-decoration-color: rgb(162 215 255 / 0.3); }
   a:hover { color: var(--lien-survol); text-decoration-color: currentColor; }
   @media (prefers-reduced-motion: no-preference) {
     /* Entrée rapide, sortie lente : le rose s'efface en douceur */
@@ -134,9 +138,10 @@
   .aurore span:nth-child(3) { inset: 2rem auto auto 45%; inline-size: 24rem; block-size: 12rem; background-color: rgb(255 159 207 / 0.07); }
   .entete h1 {
     font-family: var(--police-titre);
-    font-size: clamp(2.3rem, 1.5rem + 3.6vw, 3.9rem);
-    font-weight: 700;
-    line-height: 1.08;
+    font-size-adjust: none;
+    font-size: 2.35rem; /* 37,6 px, comme le titre d'un tiddler du thème TiddlyWiki */
+    font-weight: 400;
+    line-height: 1.2;
     letter-spacing: -0.012em;
     color: var(--texte-fort);
     text-wrap: balance;
@@ -150,7 +155,7 @@
       color: transparent;
     }
   }
-  .chapo { font-size: 1.18em; line-height: 1.62; color: #cacedc; max-inline-size: 40rem; text-wrap: pretty; }
+  .chapo { font-size: 1.18em; line-height: 1.62; color: var(--texte); max-inline-size: 40rem; text-wrap: pretty; }
   .chapo > * + * { margin-block-start: 0.8em; }
   .badges { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-block-start: 1.5rem; }
   .badges img { block-size: 1.25rem; inline-size: auto; border-radius: 0.25rem; }
@@ -161,7 +166,7 @@
     align-items: center;
     min-block-size: 2.75rem;
     padding: 0.2rem 0.8rem;
-    border: 1px solid var(--bordure);
+    border: 1px solid var(--bordure-controle);
     border-radius: 999px;
     font: inherit;
     font-size: 0.85rem;
@@ -338,7 +343,7 @@
     gap: 0.5rem;
     padding: 0.5rem 0.9rem;
     min-block-size: 2.75rem;
-    border: 1px solid var(--bordure);
+    border: 1px solid var(--bordure-controle);
     border-radius: 999px;
     background: var(--surface);
     color: var(--texte-fort);
@@ -427,12 +432,12 @@
 }
 
 @layer composants {
-  /* Semi-light (350) : choix de l'utilisateur, plus fin sur fond sombre ; chapô et interface restent en 400 */
-  .prose { font-weight: 350; text-wrap: pretty; hanging-punctuation: first; }
+  /* Graisse 400 comme le thème TiddlyWiki (2026-12-19 ; 350 avant) */
+  .prose { font-weight: 400; text-wrap: pretty; hanging-punctuation: first; }
   .prose > * + * { margin-block-start: 1.15em; }
-  /* Espacement entre deux paragraphes >= 1,5 x l'interligne (1,72 -> 2,6em), WCAG AAA 1.4.8 : ne
+  /* Espacement entre deux paragraphes >= 1,5 x l'interligne (1,6875 -> 2,55em), WCAG AAA 1.4.8 : ne
      concerne que des paragraphes consécutifs (pas ceux voisins d'une liste, d'un tableau, etc.). */
-  .prose p + p { margin-block-start: 2.6em; }
+  .prose p + p { margin-block-start: 2.55em; }
   /* Paragraphe réduit à un texte en gras (« **Discord** » suivi d'une liste) : c'est un intertitre.
      Même espace qu'un titre de niveau 5 au-dessus, collé à son contenu en dessous — quel que soit
      l'élément qui le précède. */
@@ -443,15 +448,19 @@
   .prose h2, .prose h3, .prose h4, .prose h5, .prose h6 {
     position: relative;
     font-family: var(--police-titre);
+    font-size-adjust: none;
     color: var(--texte-fort);
     line-height: 1.25;
     letter-spacing: -0.005em;
     text-wrap: balance;
     scroll-margin-block-start: var(--haut-fixe);
   }
+  /* Titres alignés niveau par niveau sur le thème TiddlyWiki Flexoki-APCA (2026-12-19) : h2 = h1
+     du thème, h3 = h2, h4 = h3 (serif, graisse 400), h5 et h6 = h4 et h5 (police du texte, 600). */
   .prose h2 {
-    font-size: clamp(1.5rem, 1.25rem + 1vw, 1.9rem);
-    font-weight: 700;
+    font-size: 1.9em;
+    font-weight: 400;
+    line-height: 1.2;
     margin-block-start: 4.2rem;
   }
   .prose > h2:first-child { margin-block-start: 0; }
@@ -466,10 +475,10 @@
   }
   /* Couleurs des titres tirées de la palette du thème (celles du dégradé du h1) : h2 violet, h3 cyan */
   .prose h2 { color: var(--violet); }
-  .prose h3 { font-size: 1.28em; font-weight: 650; margin-block-start: 2.2rem; color: var(--cyan); }
-  /* h4 en police du texte (sans serif) : se distingue du h3 (serif, plus grand) au premier coup d'œil */
-  .prose h4 { font-family: var(--police); font-size: 1.02em; font-weight: 600; margin-block-start: 1.8rem; }
-  .prose :is(h5, h6) { font-size: 1em; font-weight: 650; margin-block-start: 1.6rem; color: var(--texte); }
+  .prose h3 { font-size: 1.5em; font-weight: 400; margin-block-start: 2.2rem; color: var(--cyan); }
+  .prose h4 { font-size: 1.22em; font-weight: 400; margin-block-start: 1.8rem; }
+  .prose :is(h5, h6) { font-family: var(--police); font-size-adjust: inherit; font-size: 1.02em; font-weight: 600; margin-block-start: 1.6rem; color: var(--texte); }
+  .prose h6 { font-size: 0.95em; }
   .prose :is(h2, h3, h4, h5, h6) + * { margin-block-start: 0.75em; }
 
   kbd {
@@ -505,7 +514,7 @@
   .ancre:hover { color: var(--cyan); }
   @media (hover: none) { .ancre { opacity: 0.95; } }
 
-  .prose strong { color: var(--texte-fort); font-weight: 400; }
+  .prose strong { color: var(--texte-fort); font-weight: 600; }
   .prose em { color: inherit; }
 
   .prose :is(ul, ol) { padding-inline-start: 1.4em; }
@@ -536,7 +545,7 @@
     border-inline-start: 3px solid var(--violet);
     background: var(--surface);
     border-radius: 0 var(--rayon) var(--rayon) 0;
-    color: #c9ccdb;
+    color: var(--texte);
   }
   .prose blockquote > * + * { margin-block-start: 0.7em; }
   .prose blockquote > p + p { margin-block-start: 1.5lh; }
@@ -556,7 +565,7 @@
   .alerte-tip { --teinte: var(--vert); }
   .alerte-important { --teinte: var(--violet); }
   .alerte-warning { --teinte: var(--ambre); }
-  .alerte-caution { --teinte: #ff9a9a; }
+  .alerte-caution { --teinte: #ffc3c2; }
 
   .prose hr { border: 0; block-size: 1px; background: linear-gradient(90deg, transparent, var(--bordure), transparent); margin-block: 2.5rem; }
 
@@ -685,6 +694,9 @@
   .gloss-bulle[data-cote="bas"] { transform-origin: top left; }
   .gloss-bulle[data-cote="haut"] { transform-origin: bottom left; }
   @media (prefers-reduced-motion: reduce) { .gloss-bulle { transition: none; } }
+  /* Cible d'au moins 24 px de haut (WCAG 2.5.8) : en tableau, les lignes en Noto Sans 16 px sont
+     espacées de 23 px ; le lien en bloc en ligne écarte la sienne, deux cibles ne se chevauchent pas. */
+  a[id^="glossaire-ref-"] { display: inline-block; min-block-size: 1.5rem; }
   :is(.glossaire, .prose dl) dt { margin-block-start: 1.1em; font-weight: 650; color: var(--texte-fort); }
   :is(.glossaire, .prose dl) dt:first-child { margin-block-start: 0; }
   :is(.glossaire, .prose dl) dd { margin-inline-start: 0; margin-block-start: 0.2em; }
@@ -713,7 +725,7 @@
     z-index: 32;
     padding: 0.5rem 0.9rem;
     min-block-size: 2.75rem;
-    border: 1px solid var(--bordure);
+    border: 1px solid var(--bordure-controle);
     border-radius: 999px;
     background: var(--surface);
     color: var(--texte-fort);
@@ -755,6 +767,22 @@
     box-decoration-break: clone;
   }
   a > code { color: inherit; }
+  /* Couleur hexadécimale citée en code : pastille de la couleur devant le code (convertir.mjs,
+     pastillerCouleurs ; une classe .pastille-<hex> par couleur). Double liseré, clair dedans et
+     sombre dehors, pour qu'une couleur proche du fond reste visible. La pastille ne quitte jamais
+     son code en fin de ligne. */
+  .couleur { white-space: nowrap; }
+  .pastille {
+    display: inline-block;
+    inline-size: 0.85em;
+    block-size: 0.85em;
+    margin-inline-end: 0.3em;
+    vertical-align: -0.08em;
+    border-radius: 0.2em;
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.35), 0 0 0 1px rgb(0 0 0 / 0.6);
+  }
+  /* Couleurs forcées : la pastille montre une donnée, sa couleur ne doit pas être remplacée. */
+  @media (forced-colors: active) { .pastille { forced-color-adjust: none; } }
 
   .code {
     border: 1px solid var(--bordure-douce);
@@ -796,7 +824,7 @@
   .ligne-vive { display: inline-block; min-inline-size: calc(100% + 2.3rem); margin-inline: -1.15rem; padding-inline: 1.15rem; background: rgb(111 211 242 / 0.12); box-shadow: inset 3px 0 0 var(--cyan); }
   .copier {
     padding: 0.2rem 0.75rem;
-    border: 1px solid var(--bordure);
+    border: 1px solid var(--bordure-controle);
     border-radius: 999px;
     background: transparent;
     color: var(--texte-attenue);
@@ -848,16 +876,16 @@
   .code pre code { font-family: inherit; font-size: inherit; }
   .code pre:focus-visible { outline-offset: -2px; border-radius: 0; }
 
-  /* Coloration highlight.js : chaque teinte >= 7:1 sur --code-fond, commentaires >= 5,5:1 */
+  /* Coloration highlight.js sur --code-fond : chaque teinte >= 7:1 et Lc 75, commentaires >= 7:1 et Lc 60 */
   .hljs-comment, .hljs-quote { color: #aeb2c4; font-style: italic; }
-  .hljs-keyword, .hljs-selector-tag, .hljs-literal, .hljs-doctag { color: #c3b1ff; }
+  .hljs-keyword, .hljs-selector-tag, .hljs-literal, .hljs-doctag { color: #d1c4ff; }
   .hljs-string, .hljs-regexp, .hljs-addition, .hljs-template-tag { color: #9fe3b4; }
   .hljs-number, .hljs-symbol, .hljs-bullet, .hljs-link { color: #ffc98a; }
-  .hljs-title, .hljs-title.function_, .hljs-section { color: #8fc2ff; }
-  .hljs-built_in, .hljs-type, .hljs-title.class_, .hljs-meta { color: #79d8f2; }
-  .hljs-attr, .hljs-attribute, .hljs-name, .hljs-selector-class, .hljs-selector-id { color: #ffabd6; }
+  .hljs-title, .hljs-title.function_, .hljs-section { color: #a9d0ff; }
+  .hljs-built_in, .hljs-type, .hljs-title.class_, .hljs-meta { color: #7ad9f3; }
+  .hljs-attr, .hljs-attribute, .hljs-name, .hljs-selector-class, .hljs-selector-id { color: #ffb7db; }
   .hljs-variable, .hljs-template-variable, .hljs-params, .hljs-property { color: #f5c595; }
-  .hljs-deletion { color: #ffa3a3; }
+  .hljs-deletion { color: #ffbbba; }
   /* Shell (posés par colorerCommandes, pas par highlight.js) : programme appelé, et options -x / --xxx. */
   .hljs-commande { color: #a8d0ff; font-weight: 600; } /* Lc 75 sur --code-fond */
   .hljs-option { color: #e6cb94; } /* Lc 76 */

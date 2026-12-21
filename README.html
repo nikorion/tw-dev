@@ -520,6 +520,9 @@
   .prose :is(ul, ol) { padding-inline-start: 1.4em; }
   .prose li + li, .prose li > :is(ul, ol) { margin-block-start: 0.45em; }
   .prose li > p + p { margin-block-start: 1.5lh; }
+  /* Dans une puce, un bloc de code ou un tableau garde le même air qu'au fil du texte (il collait au
+     texte et à la puce suivante, demande utilisateur 2026-12-22). */
+  .prose li > :is(.tableau, .code) { margin-block: 1.15em; }
   .prose ul > li::marker { color: var(--violet); }
   .prose ol > li::marker { color: var(--cyan); font-weight: 650; font-variant-numeric: tabular-nums; }
   .prose li:has(> input[type="checkbox"]) { list-style: none; margin-inline-start: -1.4em; }
@@ -606,6 +609,10 @@
   }
   .prose :is(ul, ol) :is(ul, ol) > li > :is(.tableau, .code) { --retrait: 2.8em; }
   .prose :is(ul, ol) :is(ul, ol) :is(ul, ol) > li > :is(.tableau, .code) { --retrait: 4.2em; }
+  /* Un bloc de code n'a pas le plafond --mesure-large des tableaux : toute la place jusqu'à la marge
+     droite de la page s'il en a besoin (demande utilisateur 2026-12-22). */
+  .prose > .code { max-inline-size: calc(100vw - var(--marge) - max(var(--marge), 50vw - var(--mesure) / 2)); }
+  .prose li > .code { max-inline-size: calc(100vw - var(--marge) - max(var(--marge), 50vw - var(--mesure) / 2) - var(--retrait, 1.4em)); }
 
   /* Section « Sources » : une puce = un lien sur une seule ligne, quitte à dépasser la colonne de texte (même
      plafond que les tableaux). Texte de lien de 80 caractères au plus (convertir.mjs le signale) : assez large dès

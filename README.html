@@ -584,6 +584,8 @@
      que le sommaire n'est plus une colonne de la grille (ci-dessus) : plus de centrage asymétrique à
      deviner, la formule n'a plus qu'à connaître --mesure, --mesure-large et --marge, tous fixes. */
   .prose > :is(.tableau, .code) {
+    /* Toute la place jusqu'à la marge droite de la page avant de revenir à la ligne (plus de plafond
+       --mesure-large, demandes utilisateur 2026-12-22). */
     /* fit-content (mot-clé nu, pas la forme fonction fit-content(<cap>) : pas supportée pour
        inline-size/width hors grille sur ce moteur, vérifié — CSS.supports la rejette) + un plafond en
        max-inline-size : le bloc ne prend que la largeur dont son contenu a besoin, jusqu'à ce
@@ -596,7 +598,7 @@
     min-inline-size: min(var(--mesure), 100%);
     /* Plafond : du bord gauche réel de la colonne (max(marge, 50vw - mesure/2), donc la marge quand la fenêtre
        est plus étroite que --mesure) jusqu'à la marge droite de la page. */
-    max-inline-size: min(var(--mesure-large), calc(100vw - var(--marge) - max(var(--marge), 50vw - var(--mesure) / 2)));
+    max-inline-size: calc(100vw - var(--marge) - max(var(--marge), 50vw - var(--mesure) / 2));
     inline-size: fit-content;
   }
   /* Même débordement pour un bloc placé dans une puce (demande utilisateur 2026-12-22 : un code de liste
@@ -604,15 +606,11 @@
      retiré du plafond pour ne jamais dépasser la marge droite de la page. */
   .prose li > :is(.tableau, .code) {
     min-inline-size: 100%;
-    max-inline-size: calc(min(var(--mesure-large), 100vw - var(--marge) - max(var(--marge), 50vw - var(--mesure) / 2)) - var(--retrait, 1.4em));
+    max-inline-size: calc(100vw - var(--marge) - max(var(--marge), 50vw - var(--mesure) / 2) - var(--retrait, 1.4em));
     inline-size: max-content;
   }
   .prose :is(ul, ol) :is(ul, ol) > li > :is(.tableau, .code) { --retrait: 2.8em; }
   .prose :is(ul, ol) :is(ul, ol) :is(ul, ol) > li > :is(.tableau, .code) { --retrait: 4.2em; }
-  /* Un bloc de code n'a pas le plafond --mesure-large des tableaux : toute la place jusqu'à la marge
-     droite de la page s'il en a besoin (demande utilisateur 2026-12-22). */
-  .prose > .code { max-inline-size: calc(100vw - var(--marge) - max(var(--marge), 50vw - var(--mesure) / 2)); }
-  .prose li > .code { max-inline-size: calc(100vw - var(--marge) - max(var(--marge), 50vw - var(--mesure) / 2) - var(--retrait, 1.4em)); }
 
   /* Section « Sources » : une puce = un lien sur une seule ligne, quitte à dépasser la colonne de texte (même
      plafond que les tableaux). Texte de lien de 80 caractères au plus (convertir.mjs le signale) : assez large dès
@@ -642,6 +640,9 @@
      évite seulement qu'elle s'écrase sous celle du conteneur si son contenu est plus étroit. */
   .tableau table { min-inline-size: 100%; border-collapse: collapse; font-size: 0.94em; line-height: 1.5; font-variant-numeric: tabular-nums; }
   .tableau th, .tableau td { padding: 0.65rem 1rem; text-align: start; vertical-align: top; }
+  /* Jamais de coupure au milieu d'un mot dans une case (demande utilisateur 2026-12-22) : aux espaces,
+     après un tiret ou une barre ; un mot plus long que la place fait défiler le tableau. */
+  .tableau :is(th, td, th *, td *) { overflow-wrap: normal; word-break: normal; hyphens: manual; }
   .tableau thead th { background: var(--surface-2); color: var(--texte-fort); font-weight: 650; white-space: nowrap; }
   .tableau tbody tr + tr { border-block-start: 1px solid var(--bordure-douce); }
   .tableau tbody tr:hover { background: rgb(255 255 255 / 0.025); }

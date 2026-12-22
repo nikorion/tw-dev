@@ -93,6 +93,8 @@ const themeOf = (abs) => THEME_ROOTS.find((t) => abs.toLowerCase().startsWith(t.
 // and pushing that write back to the tab would only echo the tab's own draft — at
 // worst overwriting a field changed in between. Drafts are only ever edited in the
 // browser, whose own saves reach the disk through the syncer, not through here.
+// The title of a draft depends on the language of the wiki: the name of the file only
+// catches the English one early, the draft.of field catches the others (see add()).
 const IGNORED_BASENAME = /^(\$__(StoryList|HistoryList|Import|config_dev_hmr-port)\b|Draft of ')/;
 // Port TW listens on — injected by dev.cjs (the previous run's port or a random
 // free one); 8080 is the standalone fallback. Only used by the readiness probe.
@@ -539,6 +541,7 @@ function flush() {
   const assets = new Set(); // resolved asset paths to (re)build, deduped
   const themes = new Set(); // theme folders to push as a whole plugin
   const add = (abs, parsed) => {
+    if (isWikiFile(abs)) parsed = parsed.filter((t) => !t["draft.of"]);
     tiddlers.push(...parsed);
     if (!isWikiFile(abs)) forServer.push(...parsed);
   };

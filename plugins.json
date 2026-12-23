@@ -1,5 +1,6 @@
 {
   "chart": "TW-Chart",
+  "components": "TW-Components",
   "detect-language": "TW-Detect-Language",
   "dev-lingo": "tw-dev",
   "dyntable": "TW-Dynamic-Table",

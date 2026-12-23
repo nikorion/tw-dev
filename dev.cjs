@@ -117,6 +117,14 @@ function writeSessionPlugin(ssePort) {
   // watch list and extensions below are the only settings that apply.
   const watchArgs = watchDirs.flatMap((dir) => ["--watch", dir]);
   const nodemonBin = require.resolve("nodemon/bin/nodemon.js", { paths: [PROJECT] });
+  // TiddlyWiki 5.4.1's server calls the deprecated url.parse(), and Node prints
+  // DEP0169 on the first request. Fixed upstream (TiddlyWiki5#9742): remove this
+  // with 5.5.0. Only that one warning is silenced, and only for TW. NODE_OPTIONS
+  // because `tiddlywiki` is started through a pnpm shim, which takes no node flag.
+  const twEnv = {
+    ...env,
+    NODE_OPTIONS: [process.env.NODE_OPTIONS, "--disable-warning=DEP0169"].filter(Boolean).join(" "),
+  };
   const nodemon = spawn(
     process.execPath,
     [
@@ -129,7 +137,7 @@ function writeSessionPlugin(ssePort) {
       // target's --setfield changes (image tiddlers) back into wiki/tiddlers/.
       "--exec", `tiddlywiki "++${pluginDir}" +plugins/tiddlywiki/filesystem +plugins/tiddlywiki/tiddlyweb wiki --listen port=${twPort}`,
     ],
-    { stdio: "inherit", env }
+    { stdio: "inherit", env: twEnv }
   );
   // The project path is passed only to show in the process command line, so a
   // leftover dev-hmr (still holding the SSE port) can be found by project name.

@@ -53,7 +53,7 @@ A project with several plugins (TW-Themes: one theme per `src/<name>/`) uses the
 
 ## Translating the wikis' own content (Dev Lingo)
 
-`src/dev-lingo/` is a small TiddlyWiki plugin, `$:/plugins/nikorion/dev-lingo`, that translates the tiddlers living in a dev or demo wiki's own `wiki/tiddlers/` (Playground, demo content, the author card): `<<dev-lingo "Domain/Key">>` resolves `$:/nikorion/language/<lang>/Domain/Key` for the current language, with `en-GB` as fallback. Unlike the session plugin (`plugin/`), it is a real plugin listed in each wiki's `tiddlywiki.info` (`"nikorion/dev-lingo"`), so the published demos ship it too. `plugins.json` maps it to this repository, so `pnpm dev` and the CI find it like any other plugin; the plugin library leaves it out. Its readme explains how to use it.
+`src/dev-lingo/` is a small TiddlyWiki plugin, `$:/plugins/nikorion/dev-lingo`, that translates the tiddlers living in a dev or demo wiki's own `wiki/tiddlers/` (the Demo page, demo content, the author card): `<<dev-lingo "Domain/Key">>` resolves `$:/nikorion/language/<lang>/Domain/Key` for the current language, with `en-GB` as fallback. Unlike the session plugin (`plugin/`), it is a real plugin listed in each wiki's `tiddlywiki.info` (`"nikorion/dev-lingo"`), so the published demos ship it too. `plugins.json` maps it to this repository, so `pnpm dev` and the CI find it like any other plugin; the plugin library leaves it out. Its readme explains how to use it.
 
 ## Publishing (CI)
 

@@ -47,7 +47,7 @@
 //
 // Never taken: drafts, session/state tiddlers (see TRANSIENT) and the tiddlers that were
 // already files of wiki/tiddlers/ when the server started — the wiki's own content
-// (Playground, titles, settings of the dev wiki…), whose edits stay in the wiki.
+// (Demo, titles, settings of the dev wiki…), whose edits stay in the wiki.
 //
 // Loop safety: a saved file whose content equals the source writes nothing; it is only
 // removed. HMR pushing a source change back to the browser, which re-saves it, ends there.

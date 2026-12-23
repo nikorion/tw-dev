@@ -1,7 +1,7 @@
 title: $:/plugins/nikorion/dev-lingo/language/en-GB/readme
 type: text/vnd.tiddlywiki
 
-Translates the own content of nikorion's dev and demo wikis: the tiddlers that live in a wiki's `wiki/tiddlers/` and are shipped by no plugin (a `Playground`, a demo readme, the site subtitle). Not a feature plugin for end users: it only exists so that every nikorion wiki translates its content the same way, without copying the same tiddlers into every repository. It ships with the `tw-dev` tooling, in `src/dev-lingo/`.
+Translates the own content of nikorion's dev and demo wikis: the tiddlers that live in a wiki's `wiki/tiddlers/` and are shipped by no plugin (a `Demo` page, a demo readme, the site subtitle). Not a feature plugin for end users: it only exists so that every nikorion wiki translates its content the same way, without copying the same tiddlers into every repository. It ships with the `tw-dev` tooling, in `src/dev-lingo/`.
 
 ! What it provides
 
@@ -9,16 +9,16 @@ Translates the own content of nikorion's dev and demo wikis: the tiddlers that l
 
 ! Translating a wiki's own content
 
-The translated strings live in the wiki itself, in `wiki/tiddlers/language/<lang>/*.multids`: one `.multids` file per content domain (for example `playground.multids`), titled `$:/nikorion/language/<lang>/<Domain>/`, with `Key: value` lines.
+The translated strings live in the wiki itself, in `wiki/tiddlers/language/<lang>/*.multids`: one `.multids` file per content domain (for example `demo.multids`), titled `$:/nikorion/language/<lang>/<Domain>/`, with `Key: value` lines.
 
 ```
-title: $:/nikorion/language/en-GB/Playground/
+title: $:/nikorion/language/en-GB/Demo/
 
 Intro: Some introductory sentence.
 Heading: ! A heading
 ```
 
-Call a key from wikitext with `<<dev-lingo "Playground/Intro">>`: it resolves to `$:/nikorion/language/<lang>/Playground/Intro` for the current `$:/language`, and falls back to the `en-GB` value. Add `mode="block"` when the value holds block content (a heading, a list). Inside a filter or an attribute, use `<<dev-lingo-text "Playground/Intro">>`, which returns the text itself.
+Call a key from wikitext with `<<dev-lingo "Demo/Intro">>`: it resolves to `$:/nikorion/language/<lang>/Demo/Intro` for the current `$:/language`, and falls back to the `en-GB` value. Add `mode="block"` when the value holds block content (a heading, a list). Inside a filter or an attribute, use `<<dev-lingo-text "Demo/Intro">>`, which returns the text itself.
 
 ! Using it in a wiki
 

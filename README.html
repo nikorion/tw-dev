@@ -53,7 +53,7 @@
   --police-code: "Cascadia Code", "JetBrains Mono", "Fira Code", ui-monospace, "SF Mono", Consolas, "Liberation Mono", monospace;
 
   --mesure: 33.3em; /* en em : suit la taille du texte ; <= 80 caractères sur les lignes les plus denses (WCAG 1.4.8 AAA, mesuré) */
-  --mesure-large: 54em; /* tableaux et blocs de code : plus large que le texte courant (ne s'applique qu'à eux, jamais au texte) */
+  --mesure-large: 54em; /* plafond de la liste « Sources » seulement : tableaux et code vont jusqu'à la marge droite de la page */
   --sommaire-largeur: 18rem; /* même largeur masquable (panneau superposé) ou non (posé en marge) */
   --rayon: 0.75rem;
   --rayon-petit: 0.4rem;
@@ -1013,7 +1013,7 @@
 <li><code>keep</code> lists titles that always stay in the wiki, even when a plugin ships them: in TW-Themes, the theme and palette chosen in the dev wiki.</li>
 </ul>
 <h2 id="translating-the-wikis-own-content-dev-lingo">Translating the wikis' own content (Dev Lingo)<a class="ancre" href="#translating-the-wikis-own-content-dev-lingo"><span class="visuellement-cache">Link to section « Translating the wikis' own content (Dev Lingo) »</span><span aria-hidden="true">#</span></a></h2>
-<p><code>src/dev-lingo/</code> is a small TiddlyWiki plugin, <code>$:/plugins/nikorion/dev-lingo</code>, that translates the tiddlers living in a dev or demo wiki's own <code>wiki/tiddlers/</code> (Playground, demo content, the author card): <code>&lt;&lt;dev-lingo "Domain/Key"&gt;&gt;</code> resolves <code>$:/nikorion/language/&lt;lang&gt;/Domain/Key</code> for the current language, with <code>en-GB</code> as fallback. Unlike the session plugin (<code>plugin/</code>), it is a real plugin listed in each wiki's <code>tiddlywiki.info</code> (<code>"nikorion/dev-lingo"</code>), so the published demos ship it too. <code>plugins.json</code> maps it to this repository, so <code>pnpm dev</code> and the CI find it like any other plugin; the plugin library leaves it out. Its readme explains how to use it.</p>
+<p><code>src/dev-lingo/</code> is a small TiddlyWiki plugin, <code>$:/plugins/nikorion/dev-lingo</code>, that translates the tiddlers living in a dev or demo wiki's own <code>wiki/tiddlers/</code> (the Demo page, demo content, the author card): <code>&lt;&lt;dev-lingo "Domain/Key"&gt;&gt;</code> resolves <code>$:/nikorion/language/&lt;lang&gt;/Domain/Key</code> for the current language, with <code>en-GB</code> as fallback. Unlike the session plugin (<code>plugin/</code>), it is a real plugin listed in each wiki's <code>tiddlywiki.info</code> (<code>"nikorion/dev-lingo"</code>), so the published demos ship it too. <code>plugins.json</code> maps it to this repository, so <code>pnpm dev</code> and the CI find it like any other plugin; the plugin library leaves it out. Its readme explains how to use it.</p>
 <h2 id="publishing-ci">Publishing (CI)<a class="ancre" href="#publishing-ci"><span class="visuellement-cache">Link to section « Publishing (CI) »</span><span aria-hidden="true">#</span></a></h2>
 <ul>
 <li><strong><code>.github/workflows/site.yml</code></strong>: reusable workflow every plugin repository calls from its <code>.github/workflows/ci.yml</code>: lint (if any), <code>pnpm build</code> (plugin JSON + demo wiki in <code>docs/</code>), then publish <code>docs/</code> to that repository's GitHub Pages (<code>https://nikorion.github.io/&lt;repo&gt;/</code>).</li>
@@ -1026,7 +1026,7 @@
 </div>
 <footer class="pied">
 <div class="grille">
-<p>Page generated from <code>README.md</code> · <time datetime="2026-12-12">December 12, 2026</time> · <a href="#contenu">Back to top</a></p>
+<p>Page generated from <code>README.md</code> · <time datetime="2026-12-23">December 23, 2026</time> · <a href="#contenu">Back to top</a></p>
 <ul class="normes" aria-label="Standards and conventions followed"><li class="norme" tabindex="0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5a1.8 1.8 0 1 0 0-.01M5 8.5l7 1.5 7-1.5M12 10v4.5M9 20l3-5.5 3 5.5"></path></svg><span class="norme-libelle">WCAG 2.2 AA: no violation detected by axe-core (automated check, not exhaustive)</span></li><li class="norme" tabindex="0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 5l-4 14"></path></svg><span class="norme-libelle">Valid HTML: html-validate, recommended rules, 0 errors</span></li><li class="norme" tabindex="0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8.8a15 15 0 0 1 4-2.6M22 8.8a15 15 0 0 0-8-3.7M5 12.9a10 10 0 0 1 3.5-2M19 12.9a10 10 0 0 0-3.5-2M8.5 16.4a5 5 0 0 1 7 0M12 20h.01M3 3l18 18"></path></svg><span class="norme-libelle">Offline, no trackers: system fonts, no external script or stylesheet</span></li><li class="norme" tabindex="0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zM6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"></path></svg><span class="norme-libelle">Full keyboard support: skip link, contents (Alt+S, arrows), every control reachable</span></li><li class="norme" tabindex="0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM10 9v6M14 9v6"></path></svg><span class="norme-libelle">Reduced motion honoured: animations off when the system asks for it</span></li></ul>
 </div>
 </footer>

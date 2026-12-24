@@ -3,7 +3,7 @@
 
 // Shared interface preferences for every nikorion dev wiki.
 //
-// A preference (palette, layout, sizes…) set through the UI of one dev wiki is
+// A preference (toolbar buttons shown, plugin settings…; the look comes from the theme) set through the UI of one dev wiki is
 // written by TW's filesystem adapter to that wiki's wiki/tiddlers/system/. This
 // module copies it, byte for byte, to the same file of every other dev wiki of the
 // workspace, so all wikis (and their published demos) share one setting.

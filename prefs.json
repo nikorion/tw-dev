@@ -7,8 +7,6 @@
   "prefixes": [],
   "exclude": [
     "Modern.TiddlyDev",
-    "TW-PKM-Theme",
-    "TW-PKM-Palette",
     "TW-Themes"
   ]
 }

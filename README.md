@@ -48,7 +48,7 @@ A project with several plugins (TW-Themes: one theme per `src/<name>/`) uses the
 
 - `dirs` lists the plugin folders; `"src/*"` stands for every `src/<name>/` that holds a `plugin.info`, read again at each save, so a new plugin needs no restart.
 - A title that a plugin already ships updates the file of that plugin.
-- A new title goes to the plugin whose title starts it (`$:/themes/nikorion/kern/…` goes to the plugin `$:/themes/nikorion/kern`), otherwise to the active theme (the `$:/theme` of `wiki/tiddlers/`) if it is one of the `dirs`, otherwise to `default`.
+- A new title goes to the plugin whose title starts it (`$:/themes/nikorion/kern/…` goes to the plugin `$:/themes/nikorion/kern`), otherwise to the active theme (the `$:/theme` of `wiki/tiddlers/`) if it is one of the `dirs`, otherwise to `default`. A title that only a theme named in the `dependents` of the active one ships goes back to that theme.
 - `plugins` lists the folders of ordinary plugins that can be edited too, e.g. `["src/layout"]`: titles under `$:/plugins/nikorion/` are left alone otherwise. The wiki's `$:/config/SyncFilter` must let `$:/plugins/nikorion/<name>/…` through, but not the title of the plugin itself.
 - `keep` lists titles that always stay in the wiki, even when a plugin ships them: in TW-Themes, the theme and palette chosen in the dev wiki.
 

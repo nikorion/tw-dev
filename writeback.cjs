@@ -13,10 +13,11 @@
 // "src/*", every src/<name>/ with a plugin.info, read again at each save so a new theme
 // folder counts at once. A new tiddler then goes to the plugin whose title prefixes its
 // own ($:/themes/nikorion/kern/… → src/kern/), else to the active theme ($:/theme, as
-// saved in wiki/tiddlers/), else to "default". Only the active theme's shadows exist in
-// the browser, so the other themes are ignored when a title is looked up: a title two
-// themes ship (the same Vanilla setting) goes to the active one, and a title only an
-// inactive theme ships is new for the active one. An HMR echo of any source is still
+// saved in wiki/tiddlers/), else to "default". Only the shadows of the active theme and of
+// the themes it stands on ("dependents": Folio and Kern stand on Bristol) exist in the
+// browser, so the other themes are ignored when a title is looked up: a title two themes
+// ship (the same Vanilla setting) goes to the active one, a title only its base ships goes
+// back to that base, and a title only an inactive theme ships is new for the active one. An HMR echo of any source is still
 // recognised and dropped.
 //
 // Where a saved tiddler goes, by title:
@@ -207,13 +208,13 @@ function serialise(fields, text) {
   return lines.join("\n") + "\n\n" + text.replace(/\n+$/, "");
 }
 
-// The plugin a source folder holds (its plugin.info): { dir, title, theme }, title "" if none.
+// The plugin a source folder holds (its plugin.info): { dir, title, theme, dependents }, title "" if none.
 function pluginOf(dir) {
   try {
     const info = JSON.parse(fs.readFileSync(path.join(dir, "plugin.info"), "utf8"));
-    return { dir, title: info.title || "", theme: info["plugin-type"] === "theme" };
+    return { dir, title: info.title || "", theme: info["plugin-type"] === "theme", dependents: String(info.dependents || "").split(/\s+/) };
   } catch {
-    return { dir, title: "", theme: false };
+    return { dir, title: "", theme: false, dependents: [] };
   }
 }
 
@@ -330,8 +331,8 @@ function create(projectDir, config, log) {
   }
 
   // The plugins of the source folders, and the theme the dev wiki shows: $:/theme as saved
-  // in the wiki, else the theme of the "default" folder. Only the active theme's shadows
-  // exist in the browser, so with several themes an edit belongs to the active one.
+  // in the wiki, else the theme of the "default" folder. Only the shadows of the active theme
+  // and of its base exist in the browser, so with several themes an edit belongs to one of them.
   function context(dirs) {
     const plugins = dirs.map(pluginOf).filter((x) => x.title);
     const themes = plugins.filter((x) => x.theme);
@@ -341,10 +342,10 @@ function create(projectDir, config, log) {
       const byDefault = path.resolve(projectDir, cfg.default || "");
       active = themes.find((x) => x.title === chosen) || themes.find((x) => x.dir === byDefault) || null;
     }
-    // A folder is loaded unless it is a theme other than the active one.
+    // A folder is loaded unless it is a theme that is neither the active one nor one it stands on.
     const loaded = (dir) => {
       const p = plugins.find((x) => x.dir === dir);
-      return !active || !p || !p.theme || p.dir === active.dir;
+      return !active || !p || !p.theme || p.dir === active.dir || active.dependents.includes(p.title);
     };
     return { plugins, active, loaded };
   }
@@ -365,7 +366,7 @@ function create(projectDir, config, log) {
 
   // Among the sources that ship a title, the one an edit goes to: the plugin whose own
   // prefix the title has (even an inactive theme: its titles are its own), else the
-  // active theme, else another loaded plugin.
+  // active theme, else another loaded plugin (the base of the active theme).
   // A title shipped only by inactive themes (a Vanilla setting Folio overrides, edited
   // while Kern is active) counts as new: it goes to the active theme.
   function pickHit(hits, title, ctx) {

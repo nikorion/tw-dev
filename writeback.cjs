@@ -17,8 +17,8 @@
 // the themes it stands on ("dependents": Folio and Kern stand on Bristol) exist in the
 // browser, so the other themes are ignored when a title is looked up: a title two themes
 // ship (the same Vanilla setting) goes to the active one, a title only its base ships goes
-// back to that base, and a title only an inactive theme ships is new for the active one. An HMR echo of any source is still
-// recognised and dropped.
+// back to that base, and a title only an inactive theme ships is new for the active one. An HMR echo of the
+// source an edit goes to, or of an ordinary plugin, is recognised and dropped.
 //
 // Where a saved tiddler goes, by title:
 //   • already shipped by the plugin:
@@ -426,9 +426,13 @@ function create(projectDir, config, log) {
       fs.writeFileSync(to.file, bytes);
       return path.relative(projectDir, to.file);
     }
-    // An HMR echo of any source, an inactive theme's included: nothing to write.
-    if (hits.some((h) => sameAsSource(h, saved.text))) return "same";
     const hit = pickHit(hits, title, ctx);
+    // Nothing to write when the source this edit goes to already says so, nor for an HMR echo of an
+    // ordinary plugin, pushed tiddler by tiddler. Another theme that says the same is no echo (themes
+    // are pushed whole): the edit was dropped and lost at the next start (seen 2026-12-30 in TW-Themes:
+    // sticky titles turned on under Folio, already on in Kern, which was not active).
+    const isTheme = (h) => ctx.plugins.some((x) => x.dir === h.dir && x.theme);
+    if (hits.some((h) => (h === hit || !isTheme(h)) && sameAsSource(h, saved.text))) return "same";
     if (!hit) {
       const owned = index.prefixes.some((x) => title.startsWith(x.prefix) && ctx.loaded(x.dir));
       if (cfg.createNew === false && !owned) return null; // unknown title: stays in the wiki

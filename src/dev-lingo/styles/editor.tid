@@ -1,0 +1,28 @@
+title: $:/plugins/nikorion/dev-lingo/styles/editor
+tags: $:/tags/Stylesheet
+type: text/vnd.tiddlywiki
+
+\rules only html macrocallinline transcludeinline filteredtranscludeinline macrodef
+/* The sign after a text that comes from a translation tiddler, in the editor, and the title of this tiddler (modules/editor.js) */
+.nk-dev-lingo-sign {
+	margin-inline-start: 0.4em;
+	/* raised without making the line taller */
+	position: relative;
+	top: -0.45em;
+	color: <<colour muted-foreground>>;
+	font: 600 0.62em/1 sans-serif;
+	white-space: nowrap;
+}
+.nk-dev-lingo-sign::before {
+	content: "文A";
+}
+.nk-dev-lingo-source {
+	max-width: 36em;
+	padding: 4px 8px;
+	font-size: 0.875rem;
+}
+html .nk-dev-lingo-source button {
+	color: <<colour tiddler-link-foreground>>;
+	overflow-wrap: anywhere;
+	text-align: start;
+}

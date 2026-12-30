@@ -56,6 +56,8 @@ A project with several plugins (TW-Themes: one theme per `src/<name>/`) uses the
 
 `src/dev-lingo/` is a small TiddlyWiki plugin, `$:/plugins/nikorion/dev-lingo`, that translates the tiddlers living in a dev or demo wiki's own `wiki/tiddlers/` (the Demo page, demo content, the author card): `<<dev-lingo "Domain/Key">>` resolves `$:/nikorion/language/<lang>/Domain/Key` for the current language, with `en-GB` as fallback. Unlike the session plugin (`plugin/`), it is a real plugin listed in each wiki's `tiddlywiki.info` (`"nikorion/dev-lingo"`), so the published demos ship it too. `plugins.json` maps it to this repository, so `pnpm dev` and the CI find it like any other plugin; the plugin library leaves it out. Its readme explains how to use it.
 
+In [TW-Editor](https://github.com/nikorion/TW-Editor), `modules/editor.js` of this plugin shows the translated text in place of each call, with the title it comes from; the tiddler keeps its calls. When the wiki has a syncer (`pnpm dev`), these texts are read-only, or an edit would replace the call in the sources.
+
 ## Publishing (CI)
 
 - **`.github/workflows/site.yml`**: reusable workflow every plugin repository calls from its `.github/workflows/ci.yml`: lint (if any), `pnpm build` (plugin JSON + demo wiki in `docs/`), then publish `docs/` to that repository's GitHub Pages (`https://nikorion.github.io/<repo>/`).

@@ -54,11 +54,45 @@ A project with several plugins (TW-Themes: one theme per `src/<name>/`) uses the
 
 ## Translating the wikis' own content (Dev Lingo)
 
-`src/dev-lingo/` is a small TiddlyWiki plugin, `$:/plugins/nikorion/dev-lingo`, that translates the tiddlers living in a dev or demo wiki's own `wiki/tiddlers/` (the Demo page, demo content, the author card): `<<dev-lingo "Domain/Key">>` resolves `$:/nikorion/language/<lang>/Domain/Key` for the current language, with `en-GB` as fallback. Unlike the session plugin (`plugin/`), it is a real plugin listed in each wiki's `tiddlywiki.info` (`"nikorion/dev-lingo"`), so the published demos ship it too. `plugins.json` maps it to this repository, so `pnpm dev` and the CI find it like any other plugin; the plugin library leaves it out. Its readme explains how to use it.
+`src/dev-lingo/` is a small TiddlyWiki plugin, `$:/plugins/nikorion/dev-lingo`, that translates the tiddlers living in a dev or demo wiki's own `wiki/tiddlers/` (the Demo page, demo content): `<<dev-lingo "Domain/Key">>` resolves `$:/nikorion/language/<lang>/Domain/Key` for the current language, with `en-GB` as fallback. Unlike the session plugin (`plugin/`), it is a real plugin listed in each wiki's `tiddlywiki.info` (`"nikorion/dev-lingo"`), so the published demos ship it too. `plugins.json` maps it to this repository, so `pnpm dev` and the CI find it like any other plugin; the plugin library leaves it out. Its readme explains how to use it.
 
 In [TW-Editor](https://github.com/nikorion/TW-Editor), `modules/editor.js` of this plugin shows the translated text in place of each call, with the title it comes from; the tiddler keeps its calls. When the wiki has a syncer (`pnpm dev`), these texts are read-only, or an edit would replace the call in the sources.
 
+It also ships the author card, the tiddler `nikorion` that the signature of each tiddler links to (`author.tid`), the same in every wiki. Each wiki's `$:/config/SyncFilter` leaves it out, with the tiddler of the library box, or a hot reload would save a copy into `wiki/tiddlers/`.
+
 It also shows the library box (`library-box.tid`): above the first tiddler of `$:/DefaultTiddlers`, the nikorion plugin library to drag onto another wiki, with a link to its site. The tiddler dragged (`library.tid`) has the same title and `url` as the one that `page/build.cjs` of [TW-Plugin-Library](https://github.com/nikorion/TW-Plugin-Library) makes: change both together. A wiki with no plugin to install turns the box off with `no` in `$:/config/nikorion/dev-lingo/library-box` (TW-Font-Manager).
+
+## Opening a wiki in the visitor's language (Detect Language)
+
+`src/detect-language/` is a small TiddlyWiki plugin, `$:/plugins/nikorion/detect-language`: when the browser language matches a language plugin installed in the wiki, the whole interface appears in that language from the start. Like Dev Lingo, it is listed in each wiki's `tiddlywiki.info` (`"nikorion/detect-language"`), ships with the published demos, and is left out of the plugin library, which is for the plugins of one's own wiki. It came from the repository [TW-Detect-Language](https://github.com/nikorion/TW-Detect-Language), with its history.
+
+- **A default value, not a choice.** `modules/startup.js` picks the closest installed language plugin for the browser language (exact tag, then primary subtag, `fr-CA` → `fr-FR`, then `en-GB`). It does not write `$:/language`: it bakes a shadow `$:/language` into a small in-memory plugin, `$:/temp/nikorion/detect-language`, the way the core bakes its `$:/info/…` tiddlers. A language chosen by hand is a real `$:/language` tiddler, so it overrides the shadow. `$:/temp/` tiddlers are never saved or synced, so nothing detected reaches a saved wiki. The in-memory plugin has its own plugin type, so the Control Panel does not list it, and `plugin-priority` 1000, so its shadow wins over the core's default.
+- **Order at startup.** The module runs after the core's `info` module, which fills `$:/info/browser/language` from `navigator.language`, and before the core's `startup` module, which builds the language switcher. Both are declared in `exports.after` and `exports.before`.
+- **Why not a startup action.** The core reads `$:/language` once when it builds its language switcher, then runs the startup actions, then discards the pending change events. A startup action that sets the language therefore comes too late, and the interface stays in English: see the next section.
+
+## Planned fix in TiddlyWiki
+
+Detect Language works around a TiddlyWiki regression that is worth fixing upstream. Not reported yet.
+
+**The defect.** Since v5.3.7, a startup action that changes `$:/language` no longer changes the interface language. This breaks the core's own `$:/_Startup/SetLanguage`, used by tiddlywiki.com and the full edition. A startup action that changes `$:/theme` is very likely broken the same way (same mechanism; not tested).
+
+**Its origin.** Commit [`c3695765a`](https://github.com/TiddlyWiki/TiddlyWiki5/commit/c3695765a), pull request [#8950](https://github.com/TiddlyWiki/TiddlyWiki5/pull/8950), March 2025, fixed issue [#8946](https://github.com/TiddlyWiki/TiddlyWiki5/issues/8946): a startup action using `<<now>>` crashed the wiki, because `$tw.language` did not exist yet. The fix moved the startup actions after the creation of the language switcher and the theme manager, in `core/modules/startup/startup.js`. Since then:
+
+1. the switchers read `$:/language` and `$:/theme` once, when they are built;
+2. the startup actions run;
+3. `$tw.wiki.clearTiddlerEventQueue()` discards the pending change events, before the switchers' change listeners receive them.
+
+**Checked on 2026-12-02**, with TiddlyWiki 5.4.1 in Chrome set to French and `fr-FR` installed: after `$:/_Startup/SetLanguage`, `$:/language` is `$:/languages/fr-FR` but the interface is still English; forcing `$tw.languageSwitcher.switchPlugins()` turns it French. The source of `startup.js` was unchanged on upstream `master` at that date (local clone updated to `36e5a481a`, 2026-12-01). A search of the issues ("StartupAction language", "browser language") found no report.
+
+**The fix to propose.** Keep the current order, so that startup actions still get translated strings (month names of `<<now>>`, for example), and deliver the change events made by the startup actions to the listeners instead of discarding them: for example, dispatch the pending events synchronously just before `clearTiddlerEventQueue()`. Each switcher then switches only if its controller tiddler really changed. To check while writing it: that no other listener misbehaves on these events before the first render. Rejected: moving the startup actions back before the switchers (startup actions would see English strings again), or calling `switchPlugins()` unconditionally after them (a patch, not a fix).
+
+**Steps.**
+
+1. Search the upstream issues and pull requests again.
+2. Open an issue describing the regression, with a minimal wiki: `fr-FR` installed and the `$:/_Startup/SetLanguage` action.
+3. Write the fix on a branch of a fork of [TiddlyWiki5](https://github.com/TiddlyWiki/TiddlyWiki5), to be created, test it in a browser for both `$:/language` and `$:/theme`, then open the pull request.
+
+**For Detect Language afterwards.** Keep it even once the fix is released: a startup action can only *write* `$:/language`, which is then saved with the wiki. Detect Language gives a default that is never saved and gives way to a manual choice.
 
 ## Publishing (CI)
 

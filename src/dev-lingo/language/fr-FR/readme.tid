@@ -32,10 +32,14 @@ Avec le plugin //Editor// de nikorion, un tiddler en cours d’édition montre l
 
 Au-dessus du premier tiddler de `$:/DefaultTiddlers`, un encadré conseille d’installer les plugins par la bibliothèque nikorion : il se glisse sur un autre wiki, comme celui d’un plugin, et un lien mène au site de la bibliothèque. Un wiki qui ne présente aucun plugin à installer s’en passe avec `no` dans `$:/config/nikorion/dev-lingo/library-box`.
 
+! La fiche d’auteur
+
+Le tiddler `nikorion`, vers lequel mène la signature de chaque tiddler, est livré par ce plugin, dans la langue du wiki.
+
 ! L’utiliser dans un wiki
 
 # Ajoutez `"nikorion/dev-lingo"` au tableau `"plugins"` du `tiddlywiki.info` du wiki. `pnpm dev` et la CI le trouvent grâce à `tw-dev/plugins.json` ; tout le reste (un `pnpm build` local) demande le lien symbolique `<TIDDLYWIKI_PLUGIN_PATH>/nikorion/dev-lingo` vers `tw-dev/src/dev-lingo`.
-# Ajoutez `-[prefix[$:/nikorion/language/]]` à `$:/config/SyncFilter` : les tiddlers issus des fichiers `.multids` ont un titre `$:/…`, et le serveur de dev les aplatirait sinon en fichiers individuels sous `wiki/tiddlers/system/`.
+# Ajoutez `-[prefix[$:/nikorion/language/]] -[[nikorion]] -[[$:/config/nikorion/PluginLibrary]]` à `$:/config/SyncFilter` : les tiddlers issus des fichiers `.multids` ont un titre `$:/…`, et le serveur de dev les aplatirait sinon en fichiers individuels sous `wiki/tiddlers/system/`. Les deux derniers sont des tiddlers de ce plugin, qu’un rechargement à chaud enregistrerait sinon dans le wiki.
 # N’excluez pas le plugin d’un `publishFilter` : la démo publiée en a besoin aussi.
 
 La langue du wiki elle-même est choisie par un autre plugin, //Detect Language//, d’après la langue du navigateur.

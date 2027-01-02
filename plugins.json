@@ -2,7 +2,7 @@
   "bristol": "TW-Themes",
   "chart": "TW-Chart",
   "components": "TW-Components",
-  "detect-language": "TW-Detect-Language",
+  "detect-language": "tw-dev",
   "dev-lingo": "tw-dev",
   "dyntable": "TW-Dynamic-Table",
   "editor": "TW-Editor",

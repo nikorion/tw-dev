@@ -1,5 +1,4 @@
 {
-  "bristol": "TW-Themes",
   "chart": "TW-Chart",
   "components": "TW-Components",
   "detect-language": "TW-Detect-Language",
@@ -9,12 +8,12 @@
   "external-files": "TW-External-Files",
   "folio": "TW-Themes",
   "font-awesome": "TW-Font-Awesome",
-  "fonts": "TW-Themes",
+  "gamut": "TW-Themes",
   "highlight-languages": "TW-Highlight-Languages",
   "hover-tilt": "TW-Hover-Tilt",
   "kern": "TW-Themes",
   "layout": "TW-Themes",
   "math": "TW-Math",
-  "palettes": "TW-Themes",
-  "pkm": "TW-PKM"
+  "pkm": "TW-PKM",
+  "theme-base": "TW-Themes"
 }

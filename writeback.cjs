@@ -14,7 +14,7 @@
 // folder counts at once. A new tiddler then goes to the plugin whose title prefixes its
 // own ($:/themes/nikorion/kern/… → src/kern/), else to the active theme ($:/theme, as
 // saved in wiki/tiddlers/), else to "default". Only the shadows of the active theme and of
-// the themes it stands on ("dependents": Folio and Kern stand on Bristol) exist in the
+// the themes it stands on ("dependents": Folio, Gamut and Kern stand on Vanilla) exist in the
 // browser, so the other themes are ignored when a title is looked up: a title two themes
 // ship (the same Vanilla setting) goes to the active one, a title only its base ships goes
 // back to that base, and a title only an inactive theme ships is new for the active one. An HMR echo of the

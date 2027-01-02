@@ -4,6 +4,7 @@
   "description": "Translation helper, plugin library box and author card for nikorion's dev and demo wikis",
   "list": "readme license history",
   "author": "nikorion",
+  "source": "https://github.com/nikorion/tw-dev/tree/main/src/dev-lingo",
   "version": "0.4.0",
   "stability": "STABILITY_1_EXPERIMENTAL",
   "core-version": ">=5.3.5",

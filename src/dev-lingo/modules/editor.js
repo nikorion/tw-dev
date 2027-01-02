@@ -14,13 +14,31 @@ const PREFIX = "$:/nikorion/language/";
 const FALLBACK = "en-GB";
 const STRINGS = "$:/plugins/nikorion/dev-lingo/language/";
 
-// Code blocks, inline code and comments show a call as it is: matched first, so that the last part never sees them
-const CALLS = new RegExp([
-	/(?:^|\n)```[^\n]*\n[\s\S]*?(?:\n```(?=\n|$)|$)/,
-	/``[^\n]*?``|`[^`\n]+`/,
-	/<!--[\s\S]*?-->/,
-	/(=\s*)?<<dev-lingo(?:-text)?\s+(?:title\s*[:=]\s*)?(?:"([^"\n]*)"|'([^'\n]*)'|([^\s"'<>]+))[^<>]*>>/
-].map((part) => part.source).join("|"), "g");
+// Code blocks and inline code show a call as it is: matched first, so that the last part never sees them
+const CODE_BLOCK = /(?:^|\n)```[^\n]*\n[\s\S]*?(?:\n```(?=\n|$)|$)/;
+const INLINE_CODE = /``[^\n]*?``|`[^`\n]+`/;
+const COMMENT = /<!--[\s\S]*?-->/;
+const CALL = /(=\s*)?<<dev-lingo(?:-text)?\s+(?:title\s*[:=]\s*)?(?:"([^"\n]*)"|'([^'\n]*)'|([^\s"'<>]+))[^<>]*>>/;
+const either = (...parts) => new RegExp(parts.map((part) => part.source).join("|"), "g");
+const IN_TEXT = either(CODE_BLOCK, INLINE_CODE, COMMENT, CALL);
+const IN_COMMENT = either(INLINE_CODE, CALL);
+
+// The calls of a text: [{index, equals, call, key, comment}]. A comment is searched apart: a lone backtick in it must not
+// reach the text that follows
+function callsOf(source) {
+	const calls = [];
+	const add = (match, offset, comment) => {
+		const key = match[2] ?? match[3] ?? match[4];
+		const equals = match[1] || "";
+		if (key) calls.push({index: offset + match.index + equals.length, equals, call: match[0].slice(equals.length), key, comment});
+	};
+	for (const match of source.matchAll(IN_TEXT)) {
+		if (match[0].startsWith("<!--")) {
+			for (const inner of match[0].matchAll(IN_COMMENT)) add(inner, match.index, true);
+		} else add(match, 0, false);
+	}
+	return calls;
+}
 
 function currentLanguage() {
 	return ($tw.wiki.getTiddlerText("$:/language") || "").split("/").pop() || FALLBACK;
@@ -44,19 +62,18 @@ function expand(source) {
 	const ranges = [];
 	let result = "", last = 0;
 	source = source.replace(/\r\n?/g, "\n");
-	for (const match of source.matchAll(CALLS)) {
-		const key = match[2] ?? match[3] ?? match[4];
-		const title = key && titleOf(key);
+	for (const {index, equals, call, key, comment} of callsOf(source)) {
+		const title = titleOf(key);
 		if (!title) continue;
-		const equals = match[1] || "";
 		const plain = $tw.wiki.getTiddlerText(title).replace(/\r\n?/g, "\n");
-		const text = equals ? quoted(plain) : plain;
+		// Nothing is an attribute in a comment, and a text with its closing mark would end it
+		if (comment && plain.includes("-->")) continue;
+		const text = equals && !comment ? quoted(plain) : plain;
 		if (text === undefined) continue;
-		const start = match.index + equals.length;
-		result += source.slice(last, start);
-		ranges.push({from: result.length, to: result.length + text.length, text, call: match[0].slice(equals.length), title});
+		result += source.slice(last, index);
+		ranges.push({from: result.length, to: result.length + text.length, text, call, title});
 		result += text;
-		last = match.index + match[0].length;
+		last = index + call.length;
 	}
 	return {text: result + source.slice(last), ranges};
 }

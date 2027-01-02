@@ -20,13 +20,19 @@ Heading: ! A heading
 
 Appelez une clé depuis le wikitext avec `<<dev-lingo "Demo/Intro">>` : elle se résout en `$:/nikorion/language/<lang>/Demo/Intro` pour le `$:/language` courant, avec repli sur la valeur `en-GB`. Ajoutez `mode="block"` quand la valeur contient du contenu de bloc (un titre, une liste). Dans un filtre ou un attribut, utilisez `<<dev-lingo-text "Demo/Intro">>`, qui renvoie le texte lui-même.
 
+Un commentaire, visible dans l’éditeur seulement, se traduit de la même façon, avec une clé par paragraphe, nommée `Comment/…` dans le domaine de la page :
+
+```
+<!-- <<dev-lingo "Demo/Comment/Page">> -->
+```
+
 ! Dans l’éditeur
 
 Avec le plugin //Editor// de nikorion, un tiddler en cours d’édition montre le texte traduit à la place de chaque appel, dans la langue du wiki : son code se lit comme si ce texte y était écrit. Un petit signe, 文A, suit ces textes : placez le curseur sur l’un d’eux, ou survolez-le, pour voir le titre du tiddler dont il est tiré ; cliquez sur ce titre pour l’ouvrir. Le tiddler lui-même garde ses appels.
 
 * Dans une démo publiée, un texte que vous modifiez remplace son appel, dans votre copie seulement.
 * Dans un wiki de dev, qui enregistre dans ses sources, ces textes ne peuvent pas être modifiés, seulement supprimés en entier.
-* Les appels placés dans un bloc de code, dans du code en ligne ou dans un commentaire restent tels quels.
+* Les appels placés dans un bloc de code ou dans du code en ligne restent tels quels, même dans un commentaire ; les autres appels d’un commentaire sont remplacés.
 
 ! L’encadré de la bibliothèque
 

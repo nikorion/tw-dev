@@ -20,13 +20,19 @@ Heading: ! A heading
 
 Call a key from wikitext with `<<dev-lingo "Demo/Intro">>`: it resolves to `$:/nikorion/language/<lang>/Demo/Intro` for the current `$:/language`, and falls back to the `en-GB` value. Add `mode="block"` when the value holds block content (a heading, a list). Inside a filter or an attribute, use `<<dev-lingo-text "Demo/Intro">>`, which returns the text itself.
 
+A comment, which only shows in the editor, is translated in the same way, one key per paragraph, named `Comment/…` in the domain of the page:
+
+```
+<!-- <<dev-lingo "Demo/Comment/Page">> -->
+```
+
 ! In the editor
 
 With the //Editor// plugin of nikorion, a tiddler being edited shows the translated text in place of each call, in the language of the wiki, so that its code reads as if it were written there. A small sign, 文A, follows such a text: put the cursor on the text, or point at it, to see the title of the tiddler it comes from; click this title to open it. The tiddler itself keeps its calls.
 
 * In a published demo, a text that you change replaces its call, in your copy only.
 * In a dev wiki, which saves into its sources, these texts cannot be changed, only removed whole.
-* Calls in a code block, in inline code or in a comment stay as they are.
+* Calls in a code block or in inline code stay as they are, in a comment too; the other calls of a comment are replaced.
 
 ! The library box
 

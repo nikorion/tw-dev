@@ -4,7 +4,7 @@
   "description": "Translation helper, plugin library box and author card for nikorion's dev and demo wikis",
   "list": "readme license history",
   "author": "nikorion",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "stability": "STABILITY_1_EXPERIMENTAL",
   "core-version": ">=5.3.5",
   "type": "application/json",

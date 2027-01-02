@@ -1,0 +1,31 @@
+title: $:/plugins/nikorion/dev-lingo/library-box
+tags: $:/tags/ViewTemplate
+list-before: $:/core/ui/ViewTemplate/body
+type: text/vnd.tiddlywiki
+
+<!-- The library box: above the first tiddler that the wiki opens, the subscription to the nikorion plugin library, to drag
+onto another wiki. Same box as the one of a plugin (classes of the core, $:/core/ui/Components/plugin-info), so that every
+theme styles both alike. A wiki without it: "no" in $:/config/nikorion/dev-lingo/library-box. -->
+\whitespace trim
+\procedure nk-library-text(key)
+<$let _lang={{{ [[$:/language]get[text]get[name]else[en-GB]] }}}>
+<$transclude $tiddler={{{ [[$:/plugins/nikorion/dev-lingo/language/]addsuffix<_lang>addsuffix[/Library/]addsuffix<key>] }}} $mode="inline">
+<$transclude $tiddler={{{ [[$:/plugins/nikorion/dev-lingo/language/en-GB/Library/]addsuffix<key>] }}} $mode="inline"/>
+</$transclude>
+</$let>
+\end
+<%if [subfilter{$:/DefaultTiddlers}first[]match<currentTiddler>] -[{$:/config/nikorion/dev-lingo/library-box}match[no]then<currentTiddler>] %>
+<$reveal tag="div" class="tc-tiddler-body nk-library" type="nomatch" stateTitle=<<folded-state>> text="hide">
+<p><<nk-library-text Why>></p>
+<div class="nk-library-row">
+<$link to="$:/config/nikorion/PluginLibrary" class="tc-plugin-info">
+<div class="tc-plugin-info-chunk tc-plugin-info-icon">{{$:/core/images/plugin-generic-plugin}}</div>
+<div class="tc-plugin-info-chunk tc-plugin-info-description">
+<h1><strong><<nk-library-text Name>></strong></h1>
+<h2><<nk-library-text Drag>></h2>
+</div>
+</$link>
+<a class="tc-tiddlylink-external" href="https://nikorion.github.io/TW-Plugin-Library/" target="_blank" rel="noopener noreferrer"><<nk-library-text Site>></a>
+</div>
+</$reveal>
+<%endif%>

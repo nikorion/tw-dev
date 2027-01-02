@@ -1,0 +1,6 @@
+title: $:/plugins/nikorion/dev-lingo/language/fr-FR/Library/
+
+Why: ''Installation conseillée :'' glissez cette bibliothèque sur votre wiki, une seule fois. Vous y choisissez ensuite les plugins et les thèmes de nikorion, depuis //Panneau de contrôle → Plugins → Ajouter des plugins//. Les plugins dont ils dépendent s’installent avec eux, et leurs mises à jour vous sont proposées. Une fois installés, ils sont enregistrés dans votre wiki et fonctionnent toujours hors ligne : internet ne sert qu’à les installer et à les mettre à jour. Aucun plugin nikorion de cette bibliothèque ne va chercher quoi que ce soit en ligne.
+Name: Bibliothèque de plugins nikorion
+Drag: À glisser sur votre wiki
+Site: Voir le site de la bibliothèque

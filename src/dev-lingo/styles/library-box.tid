@@ -1,0 +1,18 @@
+title: $:/plugins/nikorion/dev-lingo/styles/library-box
+tags: $:/tags/Stylesheet
+type: text/vnd.tiddlywiki
+
+\rules only html macrocallinline transcludeinline filteredtranscludeinline macrodef
+/* The library box (library-box): the box to drag, and the link to the site of the library beside it, or below when narrow */
+.nk-library {
+	margin-block-end: 1.5em;
+}
+.nk-library-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5em 1.25em;
+}
+.nk-library-row > .tc-plugin-info {
+	flex: 1 1 20em;
+}

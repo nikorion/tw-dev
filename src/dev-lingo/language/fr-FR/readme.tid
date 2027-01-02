@@ -28,6 +28,10 @@ Avec le plugin //Editor// de nikorion, un tiddler en cours d’édition montre l
 * Dans un wiki de dev, qui enregistre dans ses sources, ces textes ne peuvent pas être modifiés, seulement supprimés en entier.
 * Les appels placés dans un bloc de code, dans du code en ligne ou dans un commentaire restent tels quels.
 
+! L’encadré de la bibliothèque
+
+Au-dessus du premier tiddler de `$:/DefaultTiddlers`, un encadré conseille d’installer les plugins par la bibliothèque nikorion : il se glisse sur un autre wiki, comme celui d’un plugin, et un lien mène au site de la bibliothèque. Un wiki qui ne présente aucun plugin à installer s’en passe avec `no` dans `$:/config/nikorion/dev-lingo/library-box`.
+
 ! L’utiliser dans un wiki
 
 # Ajoutez `"nikorion/dev-lingo"` au tableau `"plugins"` du `tiddlywiki.info` du wiki. `pnpm dev` et la CI le trouvent grâce à `tw-dev/plugins.json` ; tout le reste (un `pnpm build` local) demande le lien symbolique `<TIDDLYWIKI_PLUGIN_PATH>/nikorion/dev-lingo` vers `tw-dev/src/dev-lingo`.

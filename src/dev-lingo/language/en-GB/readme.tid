@@ -28,6 +28,10 @@ With the //Editor// plugin of nikorion, a tiddler being edited shows the transla
 * In a dev wiki, which saves into its sources, these texts cannot be changed, only removed whole.
 * Calls in a code block, in inline code or in a comment stay as they are.
 
+! The library box
+
+Above the first tiddler of `$:/DefaultTiddlers`, a box recommends installing the plugins through the nikorion library: it can be dragged onto another wiki, like the box of a plugin, and a link leads to the site of the library. A wiki that presents no plugin to install goes without it, with `no` in `$:/config/nikorion/dev-lingo/library-box`.
+
 ! Using it in a wiki
 
 # Add `"nikorion/dev-lingo"` to the `"plugins"` array of the wiki's `tiddlywiki.info`. `pnpm dev` and the CI find it through `tw-dev/plugins.json`; anything else (a local `pnpm build`) needs the symbolic link `<TIDDLYWIKI_PLUGIN_PATH>/nikorion/dev-lingo` pointing to `tw-dev/src/dev-lingo`.

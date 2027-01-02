@@ -58,6 +58,8 @@ A project with several plugins (TW-Themes: one theme per `src/<name>/`) uses the
 
 In [TW-Editor](https://github.com/nikorion/TW-Editor), `modules/editor.js` of this plugin shows the translated text in place of each call, with the title it comes from; the tiddler keeps its calls. When the wiki has a syncer (`pnpm dev`), these texts are read-only, or an edit would replace the call in the sources.
 
+It also shows the library box (`library-box.tid`): above the first tiddler of `$:/DefaultTiddlers`, the nikorion plugin library to drag onto another wiki, with a link to its site. The tiddler dragged (`library.tid`) has the same title and `url` as the one that `page/build.cjs` of [TW-Plugin-Library](https://github.com/nikorion/TW-Plugin-Library) makes: change both together. A wiki with no plugin to install turns the box off with `no` in `$:/config/nikorion/dev-lingo/library-box` (TW-Font-Manager).
+
 ## Publishing (CI)
 
 - **`.github/workflows/site.yml`**: reusable workflow every plugin repository calls from its `.github/workflows/ci.yml`: lint (if any), `pnpm build` (plugin JSON + demo wiki in `docs/`), then publish `docs/` to that repository's GitHub Pages (`https://nikorion.github.io/<repo>/`).

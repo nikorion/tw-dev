@@ -287,6 +287,7 @@ function folderFor(fields, foreign, binary) {
 // `config` is the "writeBack" value of package.json: a folder, or
 // { "dirs": [folders searched for the shipped titles, "src/*" = every src/<name>/ with a
 //            plugin.info], "default": folder for new ones,
+//   "exclude": [folders left out of "dirs": third-party copies, never edited],
 //   "createNew": false to leave titles unknown to those folders in the wiki,
 //   "keep": [titles that always stay in the wiki, even when a plugin ships them],
 //   "plugins": [folders of ordinary plugins whose own titles are taken too] }.
@@ -317,7 +318,8 @@ function create(projectDir, config, log) {
         .filter((e) => e.isDirectory() && fs.existsSync(path.join(root, e.name, "plugin.info")))
         .map((e) => path.join(root, e.name));
     });
-    return [...new Set([...dirs, ...pluginDirs.filter((d) => pluginOf(d).title)])];
+    const excluded = new Set((cfg.exclude || []).map((d) => path.resolve(projectDir, d)));
+    return [...new Set([...dirs.filter((d) => !excluded.has(d)), ...pluginDirs.filter((d) => pluginOf(d).title)])];
   }
 
   // Text of a tiddler saved in the wiki folder ("" if none).

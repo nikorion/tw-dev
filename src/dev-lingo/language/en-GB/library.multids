@@ -1,6 +1,6 @@
 title: $:/plugins/nikorion/dev-lingo/language/en-GB/Library/
 
-Why: ''Recommended installation:'' drag this library onto your wiki, once. You then choose the plugins and themes by nikorion there, from //Control Panel → Plugins → Get more plugins//. The plugins they depend on are installed with them, and their updates are offered to you. Once installed, they are saved in your wiki and always work offline: the internet is only needed to install and update them. No nikorion plugin in this library fetches anything online.
+Why: ''Recommended installation:'' drag this library onto your wiki, once. You then choose the plugins and themes by nikorion there, from //Control Panel → Plugins → Get more plugins//. The plugins they depend on are installed with them, and their updates are offered to you. Once installed, they are saved in your wiki and always work offline: the internet is only needed to install and update them. Neither the nikorion plugins nor the lucide-core plugin offered by this library fetch anything online.
 Name: nikorion plugin library
 Drag: Drag onto your wiki
 Site: Visit the library site

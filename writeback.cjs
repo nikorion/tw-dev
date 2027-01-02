@@ -53,7 +53,7 @@
 // A tiddler deleted in the browser deletes its source too (onDelete, called by dev-hmr.cjs on
 // POST /delete, sent by the th-deleting-tiddler hook of plugin/hmr.js).
 //
-// Never taken: drafts, session/state tiddlers (see TRANSIENT) and the tiddlers that were
+// Never taken: drafts, session/state tiddlers and the texts of dev-lingo (see TRANSIENT), and the tiddlers that were
 // already files of wiki/tiddlers/ when the server started — the wiki's own content
 // (Demo, titles, settings of the dev wiki…), whose edits stay in the wiki.
 //
@@ -68,6 +68,9 @@ const norm = (s) => s.replace(/\r\n/g, "\n");
 const TRANSIENT = [
   /^Draft of '/,
   /^\$:\/(StoryList|HistoryList|Import|isEncrypted|language|status\/|state\/|temp\/|boot\/)/,
+  // The texts of dev-lingo: the SyncFilter never lets the browser save them, so such a file was written by
+  // hand in wiki/tiddlers/language/. A new one ended up in the active theme (seen 2027-01-02 in TW-Themes).
+  /^\$:\/nikorion\/language\//,
 ];
 const OUR_PLUGINS = "$:/plugins/nikorion/"; // taken for the "plugins" of package.json only
 

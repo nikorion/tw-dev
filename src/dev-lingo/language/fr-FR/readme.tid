@@ -26,6 +26,10 @@ Un commentaire, visible dans l’éditeur seulement, se traduit de la même faç
 <!-- <<dev-lingo "Demo/Comment/Page">> -->
 ```
 
+Un exemple de code se traduit en entier, car un appel n’est pas résolu dans un bloc de code : placez le bloc, ou toute la page d’exemples, dans un fichier `.tid` par langue (`demo.tid`, titré `$:/nikorion/language/<lang>/Demo`), et appelez-le avec `<<dev-lingo "Demo" mode="block">>`. Traduisez ce qu’une personne lit (commentaires, chaînes, texte) ; laissez tels quels les mots-clés et les noms de variables, et modifiez le code dans toutes les langues à la fois.
+
+Un exemple à ouvrir dans l’éditeur qui n’est pas du ~WikiText (CSS, Markdown) ne peut pas contenir d’appel : créez un tiddler par langue, avec un champ `language` (`fr-FR`), et listez ceux de la langue courante.
+
 ! Dans l’éditeur
 
 Avec le plugin //Editor// de nikorion, un tiddler en cours d’édition montre le texte traduit à la place de chaque appel, dans la langue du wiki : son code se lit comme si ce texte y était écrit. Un petit signe, 文A, suit ces textes : placez le curseur sur l’un d’eux, ou survolez-le, pour voir le titre du tiddler dont il est tiré ; cliquez sur ce titre pour l’ouvrir. Le tiddler lui-même garde ses appels.

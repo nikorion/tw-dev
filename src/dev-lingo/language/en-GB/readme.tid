@@ -26,6 +26,10 @@ A comment, which only shows in the editor, is translated in the same way, one ke
 <!-- <<dev-lingo "Demo/Comment/Page">> -->
 ```
 
+A code sample is translated whole, for a call is not resolved inside a code block: put the block, or the whole page of samples, in one `.tid` file per language (`demo.tid`, titled `$:/nikorion/language/<lang>/Demo`), and call it with `<<dev-lingo "Demo" mode="block">>`. Translate what a person reads (comments, strings, text); leave the keywords and the names of variables as they are, and change the code in every language at once.
+
+An example to open in the editor that is not ~WikiText (CSS, Markdown) cannot hold a call: make one tiddler per language, with a `language` field (`fr-FR`), and list those of the current language.
+
 ! In the editor
 
 With the //Editor// plugin of nikorion, a tiddler being edited shows the translated text in place of each call, in the language of the wiki, so that its code reads as if it were written there. A small sign, 文A, follows such a text: put the cursor on the text, or point at it, to see the title of the tiddler it comes from; click this title to open it. The tiddler itself keeps its calls.

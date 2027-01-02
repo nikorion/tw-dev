@@ -108,13 +108,25 @@ exports.startup = function () {
     }
   }[lang];
   function say(s, a, b, c) { return s.split("$1").join(a).split("$2").join(b || "").split("$3").join(c || ""); }
+  // "Reset" in the palette editor of nikorion Theme Base (parameter nk-reset) deletes the edited copy so
+  // that the shadow shows again. Here the edit is already in the source, and the deletion took the whole
+  // source away (seen 2027-01-02: folio-dark.tid lost). So the fields of the shadow, the palette as it was
+  // when the page was opened, are saved as an edit: the write-back puts them into the source.
+  function resetToShadow(wiki, title) {
+    var plugin = wiki.getShadowSource(title), info = plugin && wiki.getPluginInfo(plugin),
+      fields = info && info.tiddlers[title];
+    if (!fields || !wiki.tiddlerExists(title)) return false;
+    wiki.addTiddler(new $tw.Tiddler(fields, { title: title }, wiki.getModificationFields()));
+    return true;
+  }
   var Navigator = require("$:/core/modules/widgets/navigator.js").navigator;
   var coreDelete = Navigator.prototype.handleDeleteTiddlerEvent;
   Navigator.prototype.handleDeleteTiddlerEvent = function (event) {
     var self = this;
     if (!accepted || !writeBack || event.nkSourceConfirmed) return coreDelete.call(this, event);
-    var title = event.param || event.tiddlerTitle,
-      tiddler = this.wiki.getTiddler(title),
+    var title = event.param || event.tiddlerTitle;
+    if (event.paramObject && event.paramObject["nk-reset"] && resetToShadow(this.wiki, title)) return false;
+    var tiddler = this.wiki.getTiddler(title),
       target = tiddler && tiddler.fields["draft.of"] ? tiddler.fields["draft.of"] : title;
     askDelete(target, true).then(function (answer) {
       if (!answer.file) return coreDelete.call(self, event);

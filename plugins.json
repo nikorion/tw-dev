@@ -4,7 +4,7 @@
   "components": "TW-Components",
   "detect-language": "tw-dev",
   "dev-lingo": "tw-dev",
-  "dyntable": "TW-Dynamic-Table",
+  "dyntable": "TW-Components",
   "editor": "TW-Editor",
   "external-files": "TW-External-Files",
   "flyleaf": "TW-Themes",

@@ -1,5 +1,6 @@
 title: $:/plugins/nikorion/dev-lingo/lingo
 tags: $:/tags/Global
+code-body: yes
 
 \procedure dev-lingo(title, mode:"inline")
 \whitespace trim
